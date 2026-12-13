@@ -526,7 +526,35 @@ export class ChessService {
       };
     }
 
-    const startFen = this.getFen();
+    // R4: Support starting the preview from an earlier ply (fromPly) or right before the last move (startBeforeLastMove)
+    let startFen = this.getFen();
+    if (args.fromPly !== undefined) {
+      if (
+        typeof args.fromPly !== 'number' ||
+        !Number.isInteger(args.fromPly) ||
+        args.fromPly < 0 ||
+        args.fromPly > this.history.length
+      ) {
+        return {
+          ok: false,
+          tool: 'demonstrate_line',
+          message: `Ungültiger Start-Halbzug fromPly=${String(args.fromPly)}. Erlaubt sind 0 bis ${this.history.length}.`,
+        };
+      }
+      startFen = args.fromPly === 0 ? this.initialFen : this.history[args.fromPly - 1].fen;
+    } else if (args.startBeforeLastMove === true) {
+      if (this.currentPly === 0) {
+        return {
+          ok: false,
+          tool: 'demonstrate_line',
+          message:
+            'startBeforeLastMove ist in der Grundstellung nicht möglich (es wurde noch kein Zug gespielt).',
+        };
+      }
+      const prevPly = this.currentPly - 1;
+      startFen = prevPly === 0 ? this.initialFen : this.history[prevPly - 1].fen;
+    }
+
     const sim = new Chess(startFen);
     const movesEn: string[] = [];
     const movesDe: string[] = [];
@@ -573,6 +601,9 @@ export class ChessService {
     const durationMs =
       movesEn.length * effectiveStepMs + (returnToCurrent ? DEMO_RETURN_PAUSE_MS : 0);
 
+    // R15: Clear stale real-position annotations so subsequent preview draw_arrows never resurface old highlights
+    const clearedAnnotations = this.clearAnnotations();
+
     const demonstration: DemonstrateLineRequest = {
       id: createDemoId(),
       moves: movesEn,
@@ -589,6 +620,8 @@ export class ChessService {
       message: `Variante wird vorgeführt (${(durationMs / 1000).toFixed(1)} s): ${movesDe.join(' ')}.`,
       demonstration,
       durationMs,
+      appliedAnnotations: clearedAnnotations,
+      clearAnnotations: true,
     };
   }
 
@@ -602,8 +635,32 @@ export class ChessService {
       };
     }
 
-    // M8: Protect existing future moves when the user stepped back in the move list
+    // M8 + R14: If stepped back in history, ALLOW advancing when the move matches the exact
+    // next recorded move in `history[currentPly]`; reject only when it would overwrite future moves.
     if (this.currentPly < this.history.length) {
+      const probe = new Chess(this.getFen());
+      const probed = tryApplyMove(probe, rawMove);
+      const existingNext = this.history[this.currentPly];
+
+      if (
+        probed &&
+        existingNext &&
+        probed.san === existingNext.sanEn &&
+        probed.from === existingNext.from &&
+        probed.to === existingNext.to
+      ) {
+        this.jumpToPly(this.currentPly + 1);
+        const cleared = this.clearAnnotations();
+        return {
+          ok: true,
+          tool: 'play_move',
+          message: `Zug ausgeführt: ${existingNext.sanDe} (${existingNext.sanEn}).`,
+          playedMove: existingNext,
+          appliedAnnotations: cleared,
+          clearAnnotations: true,
+        };
+      }
+
       return {
         ok: false,
         tool: 'play_move',

@@ -181,7 +181,54 @@ describe('ChessService', () => {
       expect(svc.getFen()).toBe(fenBefore);
     });
 
-    it('validates play_move, clears annotations (M3), and protects history when stepped back (M8)', () => {
+    it('supports startBeforeLastMove and fromPly in demonstrate_line (R4) and clears stale annotations (R15)', () => {
+      const svc = new ChessService();
+      svc.loadMoves(['e4', 'e5', 'Nf3', 'd5', 'Nxe5', 'Bd6', 'd4', 'dxe4', 'Nc3', 'Nf6', 'Bg5', 'O-O', 'Nxe4'], 13);
+      const fenBeforeBlunder = svc.getActiveFens()[12]; // position before 7. Nxe4??
+      const fenAfterBlunder = svc.getFen();
+
+      // Pre-existing highlight before preview
+      svc.executeTool('highlight_squares', { squares: ['e4'], color: 'red' });
+      expect(svc.getAnnotations().highlights).toHaveLength(1);
+
+      // R4: startBeforeLastMove validates White's better move Qd2 from ply 12!
+      const demo = svc.executeTool('demonstrate_line', {
+        moves: ['Qd2', 'Nbd7', 'O-O-O'],
+        startBeforeLastMove: true,
+      });
+      expect(demo.ok).toBe(true);
+      expect(demo.demonstration?.startFen).toBe(fenBeforeBlunder);
+      expect(demo.demonstration?.moves).toEqual(['Qd2', 'Nbd7', 'O-O-O']);
+      expect(demo.demonstration?.movesDe).toEqual(['Dd2', 'Sbd7', '0-0-0']);
+      expect(svc.getFen()).toBe(fenAfterBlunder); // real board untouched
+
+      // R15: stale pre-preview highlights were cleared, so a preview arrow does not resurface e4!
+      expect(demo.clearAnnotations).toBe(true);
+      expect(svc.getAnnotations().highlights).toEqual([]);
+      const arrow = svc.executeTool('draw_arrows', {
+        arrows: [{ from: 'd1', to: 'd2', color: 'green' }],
+      });
+      expect(arrow.appliedAnnotations?.highlights).toEqual([]);
+      expect(arrow.appliedAnnotations?.arrows).toHaveLength(1);
+
+      // R4: explicit fromPly works from any earlier ply (e.g. ply 3 before 2... d5?!)
+      const fromPlyDemo = svc.executeTool('demonstrate_line', {
+        moves: ['Nc6', 'Bc4'],
+        fromPly: 3,
+      });
+      expect(fromPlyDemo.ok).toBe(true);
+      expect(fromPlyDemo.demonstration?.startFen).toBe(svc.getActiveFens()[3]);
+      expect(fromPlyDemo.demonstration?.movesDe).toEqual(['Sc6', 'Lc4']);
+
+      // Invalid fromPly rejected cleanly
+      const badFromPly = svc.executeTool('demonstrate_line', {
+        moves: ['e4'],
+        fromPly: 99,
+      });
+      expect(badFromPly.ok).toBe(false);
+    });
+
+    it('validates play_move, clears annotations (M3), allows advancing along existing game (R14), and blocks destructive overwrite (M8)', () => {
       const svc = new ChessService();
       svc.executeTool('highlight_squares', { squares: ['f3'], color: 'green' });
       svc.executeTool('draw_arrows', { arrows: [{ from: 'g1', to: 'f3', color: 'green' }] });
@@ -200,18 +247,25 @@ describe('ChessService', () => {
       expect(svc.getAnnotations()).toEqual({ highlights: [], arrows: [] });
       expect(svc.getPly()).toBe(1);
 
-      // M8: Play more moves, step back, and verify play_move refuses to truncate future moves
       svc.playMove('e5');
       svc.playMove('e4');
       svc.playMove('Nc6');
       expect(svc.getHistory().map((m) => m.sanEn)).toEqual(['Nf3', 'e5', 'e4', 'Nc6']);
 
       svc.jumpToPly(1);
+      // M8: Different move that would truncate future history is blocked
       const blocked = svc.executeTool('play_move', { move: 'd5' });
       expect(blocked.ok).toBe(false);
       expect(blocked.message).toContain('demonstrate_line');
       expect(svc.getHistory().map((m) => m.sanEn)).toEqual(['Nf3', 'e5', 'e4', 'Nc6']);
       expect(svc.getPly()).toBe(1);
+
+      // R14: Playing the EXACT next recorded move ('e5') advances cleanly without overwriting history!
+      const advanced = svc.executeTool('play_move', { move: 'e5' });
+      expect(advanced.ok).toBe(true);
+      expect(advanced.playedMove?.sanEn).toBe('e5');
+      expect(svc.getPly()).toBe(2);
+      expect(svc.getHistory().map((m) => m.sanEn)).toEqual(['Nf3', 'e5', 'e4', 'Nc6']);
     });
 
     it('clears annotations via clear_annotations', () => {
