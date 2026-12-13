@@ -50,6 +50,8 @@ export type ToolName =
 export interface HighlightSquaresArgs {
   squares: string[];
   color: HighlightColor;
+  /** Replace previous square highlights (default true) */
+  replace?: boolean;
 }
 
 export interface DrawArrowsArgs {
@@ -58,6 +60,8 @@ export interface DrawArrowsArgs {
     to: string;
     color?: HighlightColor;
   }>;
+  /** Replace previous arrows (default true) */
+  replace?: boolean;
 }
 
 export interface DemonstrateLineArgs {
@@ -82,6 +86,8 @@ export interface ToolExecutionResult {
   appliedAnnotations?: BoardAnnotations;
   /** Validated preview sequence to animate on the board */
   demonstration?: DemonstrateLineRequest;
+  /** Estimated animation duration in ms (e.g. for `demonstrate_line`) */
+  durationMs?: number;
   /** Real move played on the board by `play_move` */
   playedMove?: MoveRecord;
   /** True when `clear_annotations` cleared the board overlays */

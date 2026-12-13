@@ -4,6 +4,15 @@ export type PieceColor = 'w' | 'b';
 
 export type BoardOrientation = 'white' | 'black';
 
+export type BriefingReason =
+  | 'user_move'
+  | 'tutor_move'
+  | 'navigate'
+  | 'reset'
+  | 'skill_change'
+  | 'session_start'
+  | 'reconnect';
+
 export interface MoveRecord {
   /** 1-based half-move index (1 = White's 1st move, 2 = Black's 1st move, ...) */
   ply: number;
@@ -100,7 +109,7 @@ export interface ExplorerMove {
 export interface TrapInfo {
   /** Stable identifier for the trap entry */
   id: string;
-  /** Human-readable trap title (German or PGN title) */
+  /** Human-readable trap title (German opening name) */
   name: string;
   /** Optional explanation or PGN comment */
   description?: string;
@@ -108,6 +117,8 @@ export interface TrapInfo {
   sideToBenefit: PieceColor;
   /** Number of half-moves matched so far */
   matchedPly: number;
+  /** Whether the trap can still be walked into ('potential') or was just sprung ('triggered') */
+  status: 'potential' | 'triggered';
   /** Tempting/blunder move that springs the trap, in English SAN */
   triggerMoveEn?: string;
   /** Tempting/blunder move in German SAN */
@@ -116,8 +127,10 @@ export interface TrapInfo {
   refutationMovesEn: string[];
   /** Key follow-up/refutation moves in German SAN */
   refutationMovesDe: string[];
-  /** True if the trap is immediately playable or just triggered */
-  isImmediate: boolean;
+  /** Formatted German refutation line summary */
+  refutationDe?: string;
+  /** @deprecated Prefer `status === 'triggered'`; kept optional for compatibility */
+  isImmediate?: boolean;
 }
 
 export interface PositionBriefing {
@@ -143,6 +156,10 @@ export interface PositionBriefing {
   traps: TrapInfo[];
   /** Active didactic skill level */
   skillLevel: SkillLevel;
+  /** Why this briefing was generated (move, navigation, reset, etc.) */
+  reason?: BriefingReason;
+  /** Board perspective currently shown to the player */
+  boardOrientation?: BoardOrientation;
   /** Game status flags */
   isCheck: boolean;
   isCheckmate: boolean;
