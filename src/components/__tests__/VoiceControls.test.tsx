@@ -105,12 +105,13 @@ describe('VoiceControls', () => {
     expect(onSkillChange).toHaveBeenCalledWith('advanced');
   });
 
-  it('triggers global Spacebar shortcut when connected, but ignores inputs and open modals', () => {
+  it('triggers global Spacebar shortcut when connected (including after clicking Niveau radio), but ignores text inputs and open modals', () => {
     const onToggleMic = vi.fn();
 
     const { rerender } = render(
       <div>
         <input aria-label="test-input" type="text" />
+        <textarea aria-label="test-textarea" />
         <VoiceControls
           session={ACTIVE_SESSION}
           skillLevel="beginner"
@@ -129,15 +130,25 @@ describe('VoiceControls', () => {
     fireEvent.keyDown(window, { key: ' ', code: 'Space' });
     expect(onToggleMic).toHaveBeenCalledTimes(1);
 
-    // Spacebar while typing in an input is ignored
+    // Spacebar while focused on Niveau radio button STILL toggles mic (N3)
+    const advancedRadio = screen.getByLabelText('Fortgeschritten');
+    fireEvent.click(advancedRadio);
+    advancedRadio.focus();
+    fireEvent.keyDown(advancedRadio, { key: ' ', code: 'Space' });
+    expect(onToggleMic).toHaveBeenCalledTimes(2);
+
+    // Spacebar while typing in a text input or textarea is ignored
     const input = screen.getByLabelText('test-input');
     fireEvent.keyDown(input, { key: ' ', code: 'Space' });
-    expect(onToggleMic).toHaveBeenCalledTimes(1);
+    const textarea = screen.getByLabelText('test-textarea');
+    fireEvent.keyDown(textarea, { key: ' ', code: 'Space' });
+    expect(onToggleMic).toHaveBeenCalledTimes(2);
 
     // Spacebar while modal is open is ignored
     rerender(
       <div>
         <input aria-label="test-input" type="text" />
+        <textarea aria-label="test-textarea" />
         <VoiceControls
           session={ACTIVE_SESSION}
           skillLevel="beginner"
@@ -152,6 +163,6 @@ describe('VoiceControls', () => {
       </div>,
     );
     fireEvent.keyDown(window, { key: ' ', code: 'Space' });
-    expect(onToggleMic).toHaveBeenCalledTimes(1);
+    expect(onToggleMic).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Eye, EyeOff, KeyRound, ShieldCheck, X } from 'lucide-react';
+import { Eye, EyeOff, Info, KeyRound, ShieldCheck, X } from 'lucide-react';
+import { GEMINI_LIVE_MODEL_PRESETS, GEMINI_LIVE_VOICES } from '../live/constants';
+import { DEFAULT_LIVE_SETTINGS } from '../types';
 import type {
   ApiKeyStorageMode,
   ExplorerRatingPreset,
@@ -19,6 +21,8 @@ export interface SettingsModalProps {
   isOpen: boolean;
   /** Current saved settings */
   settings: LiveSettings;
+  /** True while a live voice session is active (shows next-session hint for voice/model/thinking) */
+  isSessionActive?: boolean;
   /** Called with updated settings when user saves */
   onSave: (nextSettings: LiveSettings) => void;
   /** Called when user cancels or closes the modal */
@@ -27,16 +31,12 @@ export interface SettingsModalProps {
   modelPresets?: ModelPresetOption[];
 }
 
-export const DEFAULT_MODEL_PRESETS: ModelPresetOption[] = [
-  {
-    id: 'gemini-4-live',
-    label: 'Gemini 4 Live (Standard)',
-  },
-  {
-    id: 'gemini-3.1-flash-live-preview',
-    label: 'Gemini 3.1 Flash Live Preview',
-  },
-];
+export const DEFAULT_MODEL_PRESETS: ModelPresetOption[] = GEMINI_LIVE_MODEL_PRESETS.map(
+  (preset) => ({
+    id: preset.id,
+    label: preset.label,
+  }),
+);
 
 const THINKING_LEVEL_OPTIONS: Array<{
   value: LiveThinkingLevel;
@@ -44,17 +44,6 @@ const THINKING_LEVEL_OPTIONS: Array<{
 }> = [
   { value: 'MINIMAL', label: 'MINIMAL – Schnellste Antwort (Standard)' },
   { value: 'LOW', label: 'LOW – Etwas tieferes Nachdenken' },
-];
-
-const VOICE_OPTIONS: Array<{ value: GeminiVoiceName; label: string }> = [
-  { value: 'Aoede', label: 'Aoede – warm & natürlich' },
-  { value: 'Kore', label: 'Kore – klar & ruhig' },
-  { value: 'Puck', label: 'Puck – lebendig & locker' },
-  { value: 'Zephyr', label: 'Zephyr – hell & freundlich' },
-  { value: 'Charon', label: 'Charon – tief & gelassen' },
-  { value: 'Fenrir', label: 'Fenrir – kräftig & direkt' },
-  { value: 'Leda', label: 'Leda – sanft & geduldig' },
-  { value: 'Orus', label: 'Orus – prägnant & klar' },
 ];
 
 const EXPLORER_RATING_OPTIONS: Array<{
@@ -73,11 +62,15 @@ const CUSTOM_MODEL_SENTINEL = '__custom__';
 export function SettingsModal({
   isOpen,
   settings,
+  isSessionActive = false,
   onSave,
   onClose,
   modelPresets = DEFAULT_MODEL_PRESETS,
 }: SettingsModalProps) {
   const [draft, setDraft] = useState<LiveSettings>(settings);
+  const [inactivityInput, setInactivityInput] = useState<string>(
+    String(settings.inactivityMinutes),
+  );
   const [showApiKey, setShowApiKey] = useState(false);
   const [showLichessToken, setShowLichessToken] = useState(false);
   const [useCustomModel, setUseCustomModel] = useState(false);
@@ -86,6 +79,7 @@ export function SettingsModal({
   useEffect(() => {
     if (!isOpen) return;
     setDraft(settings);
+    setInactivityInput(String(settings.inactivityMinutes));
     setShowApiKey(false);
     setShowLichessToken(false);
     const isPreset = modelPresets.some((preset) => preset.id === settings.model);
@@ -112,9 +106,16 @@ export function SettingsModal({
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const cleanedModel = draft.model.trim() || modelPresets[0]?.id || settings.model;
-    const cleanedMinutes = Number.isFinite(draft.inactivityMinutes)
-      ? Math.max(0, Math.min(240, Math.round(draft.inactivityMinutes)))
-      : 10;
+
+    // Empty input falls back to default (10 min); only an explicit "0" disables auto-disconnect.
+    const trimmedInactivity = inactivityInput.trim();
+    let cleanedMinutes = DEFAULT_LIVE_SETTINGS.inactivityMinutes;
+    if (trimmedInactivity !== '') {
+      const parsed = Number(trimmedInactivity);
+      if (Number.isFinite(parsed)) {
+        cleanedMinutes = Math.max(0, Math.min(240, Math.round(parsed)));
+      }
+    }
 
     onSave({
       ...draft,
@@ -271,135 +272,146 @@ export function SettingsModal({
               </fieldset>
             </div>
 
-            {/* Voice & Model */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-[#3d3a35]/70">
-              <div className="space-y-1.5">
+            {/* Active Session Hint for Voice / Model / Thinking-Level */}
+            <div className="space-y-4 pt-3 border-t border-[#3d3a35]/70">
+              {isSessionActive ? (
+                <div
+                  data-testid="active-session-settings-hint"
+                  className="flex items-start gap-2 rounded-md border border-[#d4af37]/40 bg-[#d4af37]/10 px-3 py-2 text-xs text-[#e8cb68] leading-relaxed"
+                >
+                  <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Änderungen an Stimme, Modell oder Thinking-Level wirken ab dem nächsten
+                    Gespräch.
+                  </span>
+                </div>
+              ) : null}
+
+              {/* Voice & Inactivity Timeout */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="settings-voice"
+                    className="block text-sm font-bold text-[#e5e2dc]"
+                  >
+                    Stimme
+                  </label>
+                  <select
+                    id="settings-voice"
+                    value={draft.voice}
+                    onChange={(event) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        voice: event.target.value as GeminiVoiceName,
+                      }))
+                    }
+                    className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm text-[#e5e2dc] focus:border-[#769656] focus:outline-none"
+                  >
+                    {GEMINI_LIVE_VOICES.map((voice) => (
+                      <option key={voice.name} value={voice.name}>
+                        {voice.label} – {voice.style}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="settings-inactivity"
+                    className="block text-sm font-bold text-[#e5e2dc]"
+                  >
+                    Inaktivitäts-Timeout (Min.)
+                  </label>
+                  <input
+                    id="settings-inactivity"
+                    type="number"
+                    min={0}
+                    max={240}
+                    step={1}
+                    placeholder={String(DEFAULT_LIVE_SETTINGS.inactivityMinutes)}
+                    value={inactivityInput}
+                    onChange={(event) => setInactivityInput(event.target.value)}
+                    className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm tabular-nums text-[#e5e2dc] placeholder:text-[#9e9b95]/60 focus:border-[#769656] focus:outline-none"
+                  />
+                  <p className="text-[11px] text-[#9e9b95]">
+                    Trennt automatisch ohne Aktivität (0 = aus, leer = Standard).
+                  </p>
+                </div>
+              </div>
+
+              {/* Model ID Preset + Custom Input */}
+              <div className="space-y-2">
                 <label
-                  htmlFor="settings-voice"
+                  htmlFor="settings-model-preset"
                   className="block text-sm font-bold text-[#e5e2dc]"
                 >
-                  Stimme
+                  Gemini Live Modell-ID
                 </label>
                 <select
-                  id="settings-voice"
-                  value={draft.voice}
+                  id="settings-model-preset"
+                  value={useCustomModel ? CUSTOM_MODEL_SENTINEL : draft.model}
+                  onChange={(event) => handleModelPresetChange(event.target.value)}
+                  className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm text-[#e5e2dc] focus:border-[#769656] focus:outline-none"
+                >
+                  {modelPresets.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_MODEL_SENTINEL}>
+                    Benutzerdefinierte Modell-ID…
+                  </option>
+                </select>
+
+                {useCustomModel ? (
+                  <div>
+                    <label htmlFor="settings-model-custom" className="sr-only">
+                      Benutzerdefinierte Modell-ID
+                    </label>
+                    <input
+                      id="settings-model-custom"
+                      type="text"
+                      spellCheck={false}
+                      placeholder="z. B. gemini-4-live"
+                      value={draft.model}
+                      onChange={(event) =>
+                        setDraft((prev) => ({ ...prev, model: event.target.value }))
+                      }
+                      className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm font-mono text-[#e5e2dc] placeholder:text-[#9e9b95]/60 focus:border-[#769656] focus:outline-none"
+                    />
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Thinking-Level Selector */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="settings-thinking-level"
+                  className="block text-sm font-bold text-[#e5e2dc]"
+                >
+                  Thinking-Level
+                </label>
+                <select
+                  id="settings-thinking-level"
+                  value={draft.thinkingLevel}
                   onChange={(event) =>
                     setDraft((prev) => ({
                       ...prev,
-                      voice: event.target.value as GeminiVoiceName,
+                      thinkingLevel: event.target.value as LiveThinkingLevel,
                     }))
                   }
                   className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm text-[#e5e2dc] focus:border-[#769656] focus:outline-none"
                 >
-                  {VOICE_OPTIONS.map((voice) => (
-                    <option key={voice.value} value={voice.value}>
-                      {voice.label}
+                  {THINKING_LEVEL_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="settings-inactivity"
-                  className="block text-sm font-bold text-[#e5e2dc]"
-                >
-                  Inaktivitäts-Timeout (Min.)
-                </label>
-                <input
-                  id="settings-inactivity"
-                  type="number"
-                  min={0}
-                  max={240}
-                  step={1}
-                  value={draft.inactivityMinutes}
-                  onChange={(event) => {
-                    const parsed = Number(event.target.value);
-                    setDraft((prev) => ({
-                      ...prev,
-                      inactivityMinutes: Number.isNaN(parsed) ? 0 : parsed,
-                    }));
-                  }}
-                  className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm tabular-nums text-[#e5e2dc] focus:border-[#769656] focus:outline-none"
-                />
                 <p className="text-[11px] text-[#9e9b95]">
-                  Trennt automatisch ohne Aktivität (0 = aus).
+                  Steuert die Denktiefe bei Live-Modellen (z. B. Gemini 4 Live).
                 </p>
               </div>
-            </div>
-
-            {/* Model ID Preset + Custom Input */}
-            <div className="space-y-2">
-              <label
-                htmlFor="settings-model-preset"
-                className="block text-sm font-bold text-[#e5e2dc]"
-              >
-                Gemini Live Modell-ID
-              </label>
-              <select
-                id="settings-model-preset"
-                value={useCustomModel ? CUSTOM_MODEL_SENTINEL : draft.model}
-                onChange={(event) => handleModelPresetChange(event.target.value)}
-                className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm text-[#e5e2dc] focus:border-[#769656] focus:outline-none"
-              >
-                {modelPresets.map((preset) => (
-                  <option key={preset.id} value={preset.id}>
-                    {preset.label}
-                  </option>
-                ))}
-                <option value={CUSTOM_MODEL_SENTINEL}>
-                  Benutzerdefinierte Modell-ID…
-                </option>
-              </select>
-
-              {useCustomModel ? (
-                <div>
-                  <label htmlFor="settings-model-custom" className="sr-only">
-                    Benutzerdefinierte Modell-ID
-                  </label>
-                  <input
-                    id="settings-model-custom"
-                    type="text"
-                    spellCheck={false}
-                    placeholder="z. B. gemini-4-live"
-                    value={draft.model}
-                    onChange={(event) =>
-                      setDraft((prev) => ({ ...prev, model: event.target.value }))
-                    }
-                    className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm font-mono text-[#e5e2dc] placeholder:text-[#9e9b95]/60 focus:border-[#769656] focus:outline-none"
-                  />
-                </div>
-              ) : null}
-            </div>
-
-            {/* Thinking-Level Selector */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="settings-thinking-level"
-                className="block text-sm font-bold text-[#e5e2dc]"
-              >
-                Thinking-Level
-              </label>
-              <select
-                id="settings-thinking-level"
-                value={draft.thinkingLevel}
-                onChange={(event) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    thinkingLevel: event.target.value as LiveThinkingLevel,
-                  }))
-                }
-                className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm text-[#e5e2dc] focus:border-[#769656] focus:outline-none"
-              >
-                {THINKING_LEVEL_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-[#9e9b95]">
-                Steuert die Denktiefe bei Live-Modellen (z. B. Gemini 4 Live).
-              </p>
             </div>
 
             {/* Optional Lichess Opening Explorer */}

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SettingsModal } from '../SettingsModal';
+import { GEMINI_LIVE_MODEL_PRESETS, GEMINI_LIVE_VOICES } from '../../live/constants';
 import { DEFAULT_LIVE_SETTINGS } from '../../types';
 
 describe('SettingsModal', () => {
@@ -17,11 +18,12 @@ describe('SettingsModal', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('displays BYOK privacy note, storage toggle, voice, model, timeout, and Lichess options', () => {
+  it('displays BYOK privacy note, shared voice/model lists, thinking level, and hides active-session hint when idle', () => {
     render(
       <SettingsModal
         isOpen={true}
         settings={DEFAULT_LIVE_SETTINGS}
+        isSessionActive={false}
         onSave={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -31,6 +33,7 @@ describe('SettingsModal', () => {
     expect(
       screen.getByText(/bleibt ausschließlich lokal in deinem Browser gespeichert/i),
     ).toBeInTheDocument();
+    expect(screen.queryByTestId('active-session-settings-hint')).not.toBeInTheDocument();
 
     const apiKeyInput = screen.getByLabelText(/Google Gemini API-Key/i);
     expect(apiKeyInput).toHaveAttribute('type', 'password');
@@ -39,12 +42,16 @@ describe('SettingsModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'API-Key anzeigen' }));
     expect(apiKeyInput).toHaveAttribute('type', 'text');
 
-    // Default model is gemini-4-live with no deprecated 2.5 presets
+    // Voice list comes from shared GEMINI_LIVE_VOICES single source of truth
+    const voiceSelect = screen.getByLabelText('Stimme') as HTMLSelectElement;
+    expect(voiceSelect.options).toHaveLength(GEMINI_LIVE_VOICES.length);
+    expect(voiceSelect.options[0].textContent).toContain(GEMINI_LIVE_VOICES[0].style);
+
+    // Default model is gemini-4-live matching GEMINI_LIVE_MODEL_PRESETS with no deprecated 2.5 presets
     const modelSelect = screen.getByLabelText('Gemini Live Modell-ID') as HTMLSelectElement;
     expect(modelSelect.value).toBe('gemini-4-live');
-    expect(
-      screen.queryByRole('option', { name: /2\.5/i }),
-    ).not.toBeInTheDocument();
+    expect(modelSelect.options).toHaveLength(GEMINI_LIVE_MODEL_PRESETS.length + 1);
+    expect(screen.queryByRole('option', { name: /2\.5/i })).not.toBeInTheDocument();
 
     // Thinking-Level defaults to MINIMAL with MINIMAL and LOW options
     const thinkingSelect = screen.getByLabelText('Thinking-Level') as HTMLSelectElement;
@@ -55,6 +62,22 @@ describe('SettingsModal', () => {
     expect(
       screen.getByRole('option', { name: /LOW – Etwas tieferes Nachdenken/i }),
     ).toBeInTheDocument();
+  });
+
+  it('shows next-session hint when isSessionActive is true', () => {
+    render(
+      <SettingsModal
+        isOpen={true}
+        settings={DEFAULT_LIVE_SETTINGS}
+        isSessionActive={true}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('active-session-settings-hint')).toHaveTextContent(
+      'Änderungen an Stimme, Modell oder Thinking-Level wirken ab dem nächsten Gespräch.',
+    );
   });
 
   it('saves updated settings including custom model ID and sessionStorage mode', () => {
@@ -113,6 +136,50 @@ describe('SettingsModal', () => {
       lichessToken: 'lip_abc123',
     });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats empty inactivity timeout as default (10 min), while explicit 0 disables it', () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+
+    const { rerender } = render(
+      <SettingsModal
+        isOpen={true}
+        settings={{ ...DEFAULT_LIVE_SETTINGS, inactivityMinutes: 15 }}
+        onSave={onSave}
+        onClose={onClose}
+      />,
+    );
+
+    // Clearing the field restores default 10 instead of silently setting 0
+    fireEvent.change(screen.getByLabelText(/Inaktivitäts-Timeout/i), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(onSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        inactivityMinutes: DEFAULT_LIVE_SETTINGS.inactivityMinutes,
+      }),
+    );
+
+    // Explicit "0" saves 0 to disable auto-disconnect
+    rerender(
+      <SettingsModal
+        isOpen={true}
+        settings={{ ...DEFAULT_LIVE_SETTINGS, inactivityMinutes: 15 }}
+        onSave={onSave}
+        onClose={onClose}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/Inaktivitäts-Timeout/i), {
+      target: { value: '0' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(onSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        inactivityMinutes: 0,
+      }),
+    );
   });
 
   it('closes without saving on Escape, backdrop click, or Abbrechen button', () => {

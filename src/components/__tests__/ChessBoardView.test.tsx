@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChessboardOptions } from 'react-chessboard';
 import { ChessBoardView } from '../ChessBoardView';
@@ -7,6 +7,7 @@ import type { BoardAnnotations, DemonstrateLineRequest, OpeningInfo } from '../.
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4_FEN = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 const AFTER_E5_FEN = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1';
+const PROMOTION_FEN = '8/4P2k/8/8/8/8/8/4K3 w - - 0 1';
 
 let latestBoardOptions: ChessboardOptions | undefined;
 
@@ -106,9 +107,13 @@ describe('ChessBoardView', () => {
 
     expect(screen.getByTestId('opening-header')).toHaveTextContent('Grundstellung');
     expect(screen.getByText('Schach')).toBeInTheDocument();
+    // Reserved status strip is always mounted outside board-frame (zero layout jump)
+    const strip = screen.getByTestId('preview-status-strip');
+    const frame = screen.getByTestId('board-frame');
+    expect(frame.contains(strip)).toBe(false);
   });
 
-  it('wires drag-and-drop and click-to-move to onMove with promotion support', () => {
+  it('wires drag-and-drop and click-to-move to onMove', () => {
     const onMove = vi.fn(() => true);
 
     render(
@@ -136,14 +141,6 @@ describe('ChessBoardView', () => {
     expect(dropped).toBe(true);
     expect(onMove).toHaveBeenCalledWith('e2', 'e4', undefined);
 
-    // Drag-and-drop pawn promotion -> defaults to queen
-    latestBoardOptions?.onPieceDrop?.({
-      piece: { isSparePiece: false, position: 'e7', pieceType: 'wP' },
-      sourceSquare: 'e7',
-      targetSquare: 'e8',
-    });
-    expect(onMove).toHaveBeenCalledWith('e7', 'e8', 'q');
-
     // Click-to-move: select white pawn on d2, then click legal target d4
     act(() => {
       latestBoardOptions?.onSquareClick?.({
@@ -162,6 +159,65 @@ describe('ChessBoardView', () => {
       });
     });
     expect(onMove).toHaveBeenCalledWith('d2', 'd4', undefined);
+  });
+
+  it('opens a promotion picker supporting underpromotion (Dame/Turm/Läufer/Springer) and Escape cancel', () => {
+    const onMove = vi.fn(() => true);
+
+    render(
+      <ChessBoardView
+        fen={PROMOTION_FEN}
+        orientation="white"
+        opening={null}
+        annotations={emptyAnnotations}
+        onMove={onMove}
+        onReset={vi.fn()}
+        onBack={vi.fn()}
+        onForward={vi.fn()}
+        onFlipOrientation={vi.fn()}
+        canGoBack={false}
+        canGoForward={false}
+      />,
+    );
+
+    // Drag-and-drop pawn to 8th rank opens promotion picker without calling onMove yet
+    act(() => {
+      latestBoardOptions?.onPieceDrop?.({
+        piece: { isSparePiece: false, position: 'e7', pieceType: 'wP' },
+        sourceSquare: 'e7',
+        targetSquare: 'e8',
+      });
+    });
+
+    expect(onMove).not.toHaveBeenCalled();
+    const picker = screen.getByTestId('promotion-picker');
+    expect(within(picker).getByRole('button', { name: 'Dame' })).toBeInTheDocument();
+    expect(within(picker).getByRole('button', { name: 'Turm' })).toBeInTheDocument();
+    expect(within(picker).getByRole('button', { name: 'Läufer' })).toBeInTheDocument();
+    expect(within(picker).getByRole('button', { name: 'Springer' })).toBeInTheDocument();
+
+    // Cancel via Escape
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('promotion-picker')).not.toBeInTheDocument();
+    expect(onMove).not.toHaveBeenCalled();
+
+    // Click-to-move promotion -> choose Springer (underpromotion 'n')
+    act(() => {
+      latestBoardOptions?.onSquareClick?.({
+        piece: { pieceType: 'wP' },
+        square: 'e7',
+      });
+    });
+    act(() => {
+      latestBoardOptions?.onSquareClick?.({
+        piece: null,
+        square: 'e8',
+      });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Springer' }));
+    expect(onMove).toHaveBeenCalledWith('e7', 'e8', 'n');
+    expect(screen.queryByTestId('promotion-picker')).not.toBeInTheDocument();
   });
 
   it('wires bottom control bar buttons and respects disabled flags', () => {
@@ -205,7 +261,7 @@ describe('ChessBoardView', () => {
     expect(onFlipOrientation).toHaveBeenCalledTimes(1);
   });
 
-  it('animates demonstrate_line preview and auto-returns cleanly to the real position', () => {
+  it('renders preview badge in reserved strip outside board, suppresses stale real-position annotations, and auto-returns cleanly', () => {
     vi.useFakeTimers();
     const onDemoEnd = vi.fn();
 
@@ -224,7 +280,10 @@ describe('ChessBoardView', () => {
         fen={START_FEN}
         orientation="white"
         opening={null}
-        annotations={emptyAnnotations}
+        annotations={{
+          highlights: [{ square: 'e4', color: 'green' }],
+          arrows: [{ from: 'e2', to: 'e4', color: 'green' }],
+        }}
         demonstration={demo}
         onDemonstrationEnd={onDemoEnd}
         onMove={vi.fn(() => true)}
@@ -239,12 +298,19 @@ describe('ChessBoardView', () => {
 
     const board = screen.getByTestId('mock-chessboard');
     const frame = screen.getByTestId('board-frame');
+    const strip = screen.getByTestId('preview-status-strip');
+    const badge = screen.getByTestId('preview-badge');
 
     expect(frame).toHaveAttribute('data-preview-active', 'true');
     expect(board).toHaveAttribute('data-allow-dragging', 'false');
-    expect(
-      screen.getByText('Vorschau – klicke oder warte für Rückkehr'),
-    ).toBeInTheDocument();
+    // Badge lives in the reserved strip above the board, NOT overlapping board pieces
+    expect(strip.contains(badge)).toBe(true);
+    expect(frame.contains(badge)).toBe(false);
+    expect(badge).toHaveTextContent('Vorschau – klicke oder warte für Rückkehr');
+
+    // Stale pre-preview highlights & arrows from the real position are suppressed during preview
+    expect(latestBoardOptions?.arrows).toEqual([]);
+    expect(latestBoardOptions?.squareStyles).toEqual({});
 
     // Advance past start delay -> step 0 (e4)
     act(() => {
@@ -258,12 +324,14 @@ describe('ChessBoardView', () => {
     });
     expect(board).toHaveAttribute('data-fen', AFTER_E5_FEN);
 
-    // Advance past end hold -> auto-returns to START_FEN
+    // Advance past end hold -> auto-returns to START_FEN and restores real annotations
     act(() => {
       vi.advanceTimersByTime(1600);
     });
     expect(frame).toHaveAttribute('data-preview-active', 'false');
     expect(board).toHaveAttribute('data-fen', START_FEN);
+    expect(latestBoardOptions?.arrows).toHaveLength(1);
+    expect(latestBoardOptions?.squareStyles?.e4).toBeDefined();
     expect(onDemoEnd).toHaveBeenCalledTimes(1);
   });
 

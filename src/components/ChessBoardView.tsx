@@ -23,8 +23,10 @@ export interface ChessBoardViewProps {
   opening: OpeningInfo | null;
   /** Last played move at the current ply (for subtle last-move highlight) */
   lastMove?: MoveRecord | null;
-  /** Tutor board annotations: square highlights & arrows */
+  /** Tutor board annotations for the real position: square highlights & arrows */
   annotations: BoardAnnotations;
+  /** Optional annotations scoped specifically to an active demonstration preview */
+  previewAnnotations?: BoardAnnotations;
   /** Active animated variant demonstration from `demonstrate_line` tool */
   demonstration?: DemonstrateLineRequest | null;
   /** Called when user plays a move via drag-and-drop or click-to-move */
@@ -94,6 +96,23 @@ const BOARD_STYLE: CSSProperties = {
   boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
 };
 
+const EMPTY_ANNOTATIONS: BoardAnnotations = {
+  highlights: [],
+  arrows: [],
+};
+
+const PROMOTION_CHOICES: ReadonlyArray<{
+  piece: 'q' | 'r' | 'b' | 'n';
+  label: string;
+  symbolWhite: string;
+  symbolBlack: string;
+}> = [
+  { piece: 'q', label: 'Dame', symbolWhite: '♕', symbolBlack: '♛' },
+  { piece: 'r', label: 'Turm', symbolWhite: '♖', symbolBlack: '♜' },
+  { piece: 'b', label: 'Läufer', symbolWhite: '♗', symbolBlack: '♝' },
+  { piece: 'n', label: 'Springer', symbolWhite: '♘', symbolBlack: '♞' },
+];
+
 const DEFAULT_DEMO_STEP_DELAY_MS = 900;
 const DEMO_START_DELAY_MS = 280;
 const DEMO_END_HOLD_MS = 1500;
@@ -102,6 +121,13 @@ interface PreviewState {
   demoId: string;
   stepIndex: number; // -1 = startFen, 0..fens.length-1 = move steps
   displayFen: string;
+}
+
+interface PendingPromotion {
+  from: string;
+  to: string;
+  color: 'w' | 'b';
+  fen: string;
 }
 
 function formatOpeningTitle(opening: OpeningInfo | null, hasLastMove: boolean): string {
@@ -115,7 +141,7 @@ function formatOpeningTitle(opening: OpeningInfo | null, hasLastMove: boolean): 
   return raw.replace(/:\s+/, ' · ');
 }
 
-function isPromotionMove(pieceType: string | undefined, targetSquare: string): boolean {
+function isPromotionCandidate(pieceType: string | undefined, targetSquare: string): boolean {
   if (!pieceType || pieceType[1] !== 'P') return false;
   const rank = targetSquare[1];
   return (pieceType[0] === 'w' && rank === '8') || (pieceType[0] === 'b' && rank === '1');
@@ -127,6 +153,7 @@ export function ChessBoardView({
   opening,
   lastMove = null,
   annotations,
+  previewAnnotations,
   demonstration = null,
   onMove,
   getLegalTargets,
@@ -144,6 +171,7 @@ export function ChessBoardView({
 }: ChessBoardViewProps) {
   const [selection, setSelection] = useState<{ square: string; fen: string } | null>(null);
   const [preview, setPreview] = useState<PreviewState | null>(null);
+  const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
 
   const timersRef = useRef<number[]>([]);
   const activeDemoIdRef = useRef<string | null>(null);
@@ -227,11 +255,30 @@ export function ChessBoardView({
   const isPreviewActive = preview !== null && demonstration !== null;
   const activeFen = isPreviewActive ? preview.displayFen : fen;
 
-  // Derived selection automatically clears when board FEN changes or preview starts
+  // Derived selection & promotion state automatically clear on FEN change or preview
   const selectedSquare =
     !isPreviewActive && selection && selection.fen === fen ? selection.square : null;
+  const activePromotion =
+    !isPreviewActive && pendingPromotion && pendingPromotion.fen === fen
+      ? pendingPromotion
+      : null;
 
-  // Build local chess.js instance for current real FEN (for click-to-move legal targets)
+  // Allow Escape to cancel an open promotion picker
+  useEffect(() => {
+    if (!activePromotion) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setPendingPromotion(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activePromotion]);
+
+  // Build local chess.js instance for current real FEN (for click-to-move & promotion checks)
   const localChess = useMemo(() => {
     try {
       return new Chess(fen);
@@ -256,6 +303,31 @@ export function ChessBoardView({
 
   const legalTargetSet = useMemo(() => new Set(legalTargets), [legalTargets]);
 
+  const isLegalPromotionMove = useCallback(
+    (from: string, to: string, pieceType: string | undefined): boolean => {
+      if (!isPromotionCandidate(pieceType, to)) return false;
+      if (!localChess) return true;
+      try {
+        const moves = localChess.moves({ square: from as Square, verbose: true });
+        return moves.some((m) => m.to === to && Boolean(m.promotion));
+      } catch {
+        return false;
+      }
+    },
+    [localChess],
+  );
+
+  const handlePromotionChoice = useCallback(
+    (piece: 'q' | 'r' | 'b' | 'n') => {
+      if (!activePromotion) return;
+      const { from, to } = activePromotion;
+      setPendingPromotion(null);
+      setSelection(null);
+      onMove(from, to, piece);
+    },
+    [activePromotion, onMove],
+  );
+
   const handlePieceDrop = useCallback(
     ({ piece, sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
       if (isPreviewActive) {
@@ -265,17 +337,27 @@ export function ChessBoardView({
       if (!targetSquare || sourceSquare === targetSquare) {
         return false;
       }
-      const promotion = isPromotionMove(piece?.pieceType, targetSquare) ? 'q' : undefined;
+
+      if (isLegalPromotionMove(sourceSquare, targetSquare, piece?.pieceType)) {
+        const color: 'w' | 'b' = piece?.pieceType?.[0] === 'b' ? 'b' : 'w';
+        setSelection(null);
+        setPendingPromotion({ from: sourceSquare, to: targetSquare, color, fen });
+        return false;
+      }
+
       setSelection(null);
-      return onMove(sourceSquare, targetSquare, promotion);
+      return onMove(sourceSquare, targetSquare, undefined);
     },
-    [isPreviewActive, exitPreview, onMove],
+    [isPreviewActive, exitPreview, isLegalPromotionMove, fen, onMove],
   );
 
   const handleSquareClick = useCallback(
     ({ piece, square }: SquareHandlerArgs) => {
       if (isPreviewActive) {
         exitPreview(true);
+        return;
+      }
+      if (activePromotion) {
         return;
       }
 
@@ -285,9 +367,16 @@ export function ChessBoardView({
         const pieceCode = selectedPiece
           ? `${selectedPiece.color}${selectedPiece.type.toUpperCase()}`
           : undefined;
-        const promotion = isPromotionMove(pieceCode, square) ? 'q' : undefined;
+
+        if (isLegalPromotionMove(selectedSquare, square, pieceCode)) {
+          const color: 'w' | 'b' = selectedPiece?.color === 'b' ? 'b' : 'w';
+          setSelection(null);
+          setPendingPromotion({ from: selectedSquare, to: square, color, fen });
+          return;
+        }
+
         setSelection(null);
-        onMove(selectedSquare, square, promotion);
+        onMove(selectedSquare, square, undefined);
         return;
       }
 
@@ -306,10 +395,25 @@ export function ChessBoardView({
 
       setSelection(null);
     },
-    [isPreviewActive, exitPreview, selectedSquare, legalTargetSet, localChess, onMove, fen],
+    [
+      isPreviewActive,
+      exitPreview,
+      activePromotion,
+      selectedSquare,
+      legalTargetSet,
+      localChess,
+      isLegalPromotionMove,
+      onMove,
+      fen,
+    ],
   );
 
-  // Merge last-move tint, tutor highlights, selected square, and click-to-move dots
+  // During preview, suppress stale pre-preview highlights/arrows from the real position
+  const visibleAnnotations = isPreviewActive
+    ? (previewAnnotations ?? EMPTY_ANNOTATIONS)
+    : annotations;
+
+  // Merge last-move tint, active highlights, selected square, and click-to-move dots
   const squareStyles = useMemo<Record<string, CSSProperties>>(() => {
     const styles: Record<string, CSSProperties> = {};
 
@@ -318,7 +422,7 @@ export function ChessBoardView({
       styles[lastMove.to] = { backgroundColor: 'rgba(155, 199, 0, 0.42)' };
     }
 
-    for (const highlight of annotations.highlights) {
+    for (const highlight of visibleAnnotations.highlights) {
       styles[highlight.square] = {
         ...styles[highlight.square],
         ...HIGHLIGHT_STYLES[highlight.color],
@@ -343,16 +447,23 @@ export function ChessBoardView({
     }
 
     return styles;
-  }, [isPreviewActive, lastMove, annotations.highlights, selectedSquare, legalTargets, localChess]);
+  }, [
+    isPreviewActive,
+    lastMove,
+    visibleAnnotations.highlights,
+    selectedSquare,
+    legalTargets,
+    localChess,
+  ]);
 
   const arrows = useMemo<Arrow[]>(
     () =>
-      annotations.arrows.map((arrow) => ({
+      visibleAnnotations.arrows.map((arrow) => ({
         startSquare: arrow.from,
         endSquare: arrow.to,
         color: ARROW_COLORS[arrow.color],
       })),
-    [annotations.arrows],
+    [visibleAnnotations.arrows],
   );
 
   const chessboardOptions = useMemo<ChessboardOptions>(
@@ -370,8 +481,8 @@ export function ChessBoardView({
       showNotation: true,
       showAnimations: true,
       animationDurationInMs: isPreviewActive ? 340 : 180,
-      allowDragging: !isPreviewActive,
-      allowDrawingArrows: !isPreviewActive,
+      allowDragging: !isPreviewActive && !activePromotion,
+      allowDrawingArrows: !isPreviewActive && !activePromotion,
       clearArrowsOnClick: true,
       clearArrowsOnPositionChange: true,
       onPieceDrop: handlePieceDrop,
@@ -383,6 +494,7 @@ export function ChessBoardView({
       squareStyles,
       arrows,
       isPreviewActive,
+      activePromotion,
       handlePieceDrop,
       handleSquareClick,
     ],
@@ -394,13 +506,15 @@ export function ChessBoardView({
     ? demonstration.movesDe
     : (demonstration?.moves ?? []);
 
+  const boardColumnWidth = 'w-full max-w-[min(640px,calc(100vh-188px))]';
+
   return (
     <section
       aria-label="Schachbrett"
-      className="flex flex-col items-center justify-center w-full h-full min-h-0 gap-3"
+      className="flex flex-col items-center justify-center w-full h-full min-h-0 gap-2"
     >
       {/* Opening Header */}
-      <div className="w-full max-w-[min(640px,calc(100vh-148px))] flex items-center justify-between gap-3 px-1">
+      <div className={`${boardColumnWidth} flex items-center justify-between gap-3 px-1`}>
         <div className="flex items-center gap-2.5 min-w-0">
           <h1
             data-testid="opening-header"
@@ -433,8 +547,51 @@ export function ChessBoardView({
         </div>
       </div>
 
-      {/* Chessboard Container with Preview Mode Ring & Badge */}
-      <div className="relative w-full max-w-[min(640px,calc(100vh-148px))]">
+      {/* Permanently Reserved Slim Preview Status Strip (zero layout jump, never covers board pieces) */}
+      <div
+        data-testid="preview-status-strip"
+        className={`${boardColumnWidth} h-9 flex items-center`}
+      >
+        {isPreviewActive ? (
+          <div className="w-full h-full flex items-center justify-between gap-2 rounded-lg border border-[#d4af37]/80 bg-[#302e2b] px-3 text-xs text-[#e5e2dc] shadow-sm overflow-hidden">
+            <button
+              type="button"
+              data-testid="preview-badge"
+              onClick={() => exitPreview(true)}
+              className="flex items-center gap-2 min-w-0 text-left font-bold text-[#e8cb68] hover:text-[#f5df8c] focus:outline-none cursor-pointer truncate"
+            >
+              <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Vorschau – klicke oder warte für Rückkehr</span>
+            </button>
+
+            {demoMoves.length > 0 ? (
+              <div className="flex items-center gap-1 shrink-0 font-mono text-[11px]">
+                {demoMoves.map((moveSan, index) => {
+                  const isCurrentStep = preview.stepIndex === index;
+                  const isPlayedStep = preview.stepIndex > index;
+                  return (
+                    <span
+                      key={`${demonstration.id}-${index}-${moveSan}`}
+                      className={`rounded px-1.5 py-0.5 transition-colors ${
+                        isCurrentStep
+                          ? 'bg-[#d4af37] text-[#262421] font-bold'
+                          : isPlayedStep
+                            ? 'bg-[#3d3a35] text-[#e5e2dc]'
+                            : 'bg-[#262421] text-[#9e9b95]'
+                      }`}
+                    >
+                      {moveSan}
+                    </span>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Chessboard Container with Preview Mode Ring & Promotion Picker */}
+      <div className={`relative ${boardColumnWidth}`}>
         <div
           data-testid="board-frame"
           data-preview-active={isPreviewActive ? 'true' : 'false'}
@@ -447,44 +604,43 @@ export function ChessBoardView({
         >
           <Chessboard options={chessboardOptions} />
 
-          {/* Animated Demonstration Preview Badge */}
-          {isPreviewActive ? (
-            <div className="pointer-events-auto absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#d4af37]/80 bg-[#262421]/92 px-3 py-2 text-xs text-[#e5e2dc] shadow-lg backdrop-blur-xs">
-              <button
-                type="button"
-                data-testid="preview-badge"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  exitPreview(true);
-                }}
-                className="flex items-center gap-2 text-left font-bold text-[#e8cb68] hover:text-[#f5df8c] focus:outline-none cursor-pointer"
+          {/* Compact Pawn Promotion Picker (supports Dame, Turm, Läufer, Springer) */}
+          {activePromotion ? (
+            <div
+              data-testid="promotion-backdrop"
+              onClick={() => setPendingPromotion(null)}
+              className="absolute inset-0 z-30 flex items-center justify-center rounded-lg bg-black/55 backdrop-blur-[1px]"
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Bauernumwandlung wählen"
+                data-testid="promotion-picker"
+                onClick={(event) => event.stopPropagation()}
+                className="rounded-xl border border-[#3d3a35] bg-[#2b2926] p-3.5 shadow-2xl"
               >
-                <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Vorschau – klicke oder warte für Rückkehr</span>
-              </button>
-
-              {demoMoves.length > 0 ? (
-                <div className="flex items-center gap-1 font-mono text-[11px]">
-                  {demoMoves.map((moveSan, index) => {
-                    const isCurrentStep = preview.stepIndex === index;
-                    const isPlayedStep = preview.stepIndex > index;
-                    return (
-                      <span
-                        key={`${demonstration.id}-${index}-${moveSan}`}
-                        className={`rounded px-1.5 py-0.5 transition-colors ${
-                          isCurrentStep
-                            ? 'bg-[#d4af37] text-[#262421] font-bold'
-                            : isPlayedStep
-                              ? 'bg-[#3d3a35] text-[#e5e2dc]'
-                              : 'bg-[#302e2b] text-[#9e9b95]'
-                        }`}
-                      >
-                        {moveSan}
+                <p className="mb-2.5 text-center text-xs font-bold uppercase tracking-wider text-[#9e9b95]">
+                  Umwandlung wählen
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  {PROMOTION_CHOICES.map((choice) => (
+                    <button
+                      key={choice.piece}
+                      type="button"
+                      onClick={() => handlePromotionChoice(choice.piece)}
+                      aria-label={choice.label}
+                      className="flex flex-col items-center justify-center gap-1 rounded-lg border border-[#3d3a35] bg-[#302e2b] px-3 py-2.5 text-[#e5e2dc] transition-colors hover:border-[#769656] hover:bg-[#3a3733] cursor-pointer"
+                    >
+                      <span className="text-2xl leading-none" aria-hidden="true">
+                        {activePromotion.color === 'w'
+                          ? choice.symbolWhite
+                          : choice.symbolBlack}
                       </span>
-                    );
-                  })}
+                      <span className="text-xs font-medium">{choice.label}</span>
+                    </button>
+                  ))}
                 </div>
-              ) : null}
+              </div>
             </div>
           ) : null}
         </div>
@@ -494,7 +650,7 @@ export function ChessBoardView({
       <div
         role="toolbar"
         aria-label="Brett-Steuerung"
-        className="w-full max-w-[min(640px,calc(100vh-148px))] flex items-center justify-between gap-2 pt-0.5"
+        className={`${boardColumnWidth} flex items-center justify-between gap-2 pt-0.5`}
       >
         <button
           type="button"

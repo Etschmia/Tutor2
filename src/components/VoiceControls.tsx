@@ -39,11 +39,25 @@ export function formatElapsedTime(totalSeconds: number): string {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+const TEXT_INPUT_TYPES = new Set([
+  'text',
+  'password',
+  'number',
+  'search',
+  'email',
+  'url',
+  'tel',
+]);
+
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tagName = target.tagName;
-  if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT') {
+  if (tagName === 'TEXTAREA' || tagName === 'SELECT') {
     return true;
+  }
+  if (tagName === 'INPUT') {
+    const inputType = ((target as HTMLInputElement).type || 'text').toLowerCase();
+    return TEXT_INPUT_TYPES.has(inputType);
   }
   if (target.isContentEditable) {
     return true;
