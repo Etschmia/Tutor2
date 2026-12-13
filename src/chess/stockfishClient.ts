@@ -24,6 +24,8 @@ export interface StockfishClientOptions {
   defaultMultiPv?: number;
   /** Hard timeout waiting for UCI initialization in ms. */
   initTimeoutMs?: number;
+  /** Consecutive worker errors before disabling Stockfish for the session (default: 3). */
+  maxWorkerFailures?: number;
 }
 
 export interface EvaluateOptions {
@@ -43,6 +45,11 @@ interface ParsedInfoLine {
   scoreCp: number | null;
   mate: number | null;
   pvUci: string[];
+}
+
+interface PendingWaiter {
+  reject: (err: Error) => void;
+  cleanup: () => void;
 }
 
 const INFO_DEPTH_RE = /\bdepth\s+(\d+)/;
@@ -125,7 +132,6 @@ export function convertPvUciToSan(
 function evalToComparableCp(scoreCp: number | null, mate: number | null): number | null {
   if (mate !== null) {
     if (mate === 0) return 0;
-    // Closer mate scores slightly higher than distant mate
     return mate > 0
       ? MATE_EQUIVALENT_CP - Math.min(mate, 50) * 10
       : -MATE_EQUIVALENT_CP + Math.min(Math.abs(mate), 50) * 10;
@@ -154,13 +160,11 @@ export function analyzeMoveQuality(
     return { isBlunder: false };
   }
 
-  // Convert both scores to the mover's perspective
   const sign = lastMoveColor === 'w' ? 1 : -1;
   const prevForMover = prevCp * sign;
   const currForMover = currCp * sign;
   const rawDrop = Math.max(0, Math.round(prevForMover - currForMover));
 
-  // Ignore minor shifts in already completely winning/lost positions (e.g. +9.0 -> +7.0)
   const alreadyDecided =
     Math.abs(prevForMover) >= 600 &&
     Math.abs(currForMover) >= 500 &&
@@ -173,8 +177,11 @@ export function analyzeMoveQuality(
   const bestPrevMoveDe = previousEval.bestMoves[0]?.sanDe;
   const betterHint = bestPrevMoveDe ? ` Besser wäre ${bestPrevMoveDe} gewesen.` : '';
 
-  // Special case: blundered directly into forced mate
-  if (currentMate !== null && currentMate * sign < 0 && (previousEval.mate === null || previousEval.mate * sign >= 0)) {
+  if (
+    currentMate !== null &&
+    currentMate * sign < 0 &&
+    (previousEval.mate === null || previousEval.mate * sign >= 0)
+  ) {
     const mateIn = Math.abs(currentMate);
     return {
       isBlunder: true,
@@ -207,6 +214,59 @@ export function analyzeMoveQuality(
   return { isBlunder: false, isMistake: false, evalDropCp: rawDrop };
 }
 
+/**
+ * Selects the cleanest, deduplicated MultiPV lines from depth-grouped UCI info lines.
+ * Prefers the highest depth that has a complete MultiPV set (`targetCount`) so
+ * aborted searches never mix moves from different depths or produce duplicates (N1).
+ */
+export function selectBestPvLines(
+  linesByDepth: ReadonlyMap<number, ReadonlyMap<number, ParsedInfoLine>>,
+  targetCount: number,
+): { lines: ParsedInfoLine[]; depth: number } {
+  const depthsDesc = [...linesByDepth.keys()].sort((a, b) => b - a);
+  if (depthsDesc.length === 0) return { lines: [], depth: 0 };
+
+  // Prefer the deepest completed MultiPV depth
+  let chosenDepth = depthsDesc[0];
+  for (const d of depthsDesc) {
+    const pvMap = linesByDepth.get(d)!;
+    if (pvMap.size >= targetCount) {
+      chosenDepth = d;
+      break;
+    }
+  }
+
+  const result: ParsedInfoLine[] = [];
+  const seenMoves = new Set<string>();
+
+  const collectFromDepth = (d: number) => {
+    const pvMap = linesByDepth.get(d);
+    if (!pvMap) return;
+    const sorted = [...pvMap.values()].sort((a, b) => a.multipv - b.multipv);
+    for (const info of sorted) {
+      const firstMove = info.pvUci[0];
+      if (!firstMove || seenMoves.has(firstMove)) continue;
+      seenMoves.add(firstMove);
+      result.push(info);
+      if (result.length >= targetCount) return;
+    }
+  };
+
+  // First take lines from the chosen (complete) depth
+  collectFromDepth(chosenDepth);
+
+  // If still fewer than targetCount (e.g. search stopped on depth 1), fill unique moves from other depths
+  if (result.length < targetCount) {
+    for (const d of depthsDesc) {
+      if (d === chosenDepth) continue;
+      collectFromDepth(d);
+      if (result.length >= targetCount) break;
+    }
+  }
+
+  return { lines: result, depth: chosenDepth };
+}
+
 function getSideToMoveFromFen(fen: string): PieceColor {
   const turn = fen.trim().split(/\s+/)[1];
   return turn === 'b' ? 'b' : 'w';
@@ -223,6 +283,8 @@ function getDefaultWorkerUrl(): string {
 /**
  * Non-blocking browser Stockfish WASM client running in a dedicated Web Worker.
  * Uses single-threaded Stockfish 19 Lite WASM (no COOP/COEP headers required).
+ * Recovers automatically from worker crashes and disables itself cleanly after
+ * repeated consecutive failures (M5).
  */
 export class StockfishClient {
   private readonly workerUrl: string;
@@ -230,14 +292,18 @@ export class StockfishClient {
   private readonly defaultMovetimeMs: number;
   private readonly defaultMultiPv: number;
   private readonly initTimeoutMs: number;
+  private readonly maxWorkerFailures: number;
 
   private worker: WorkerLike | null = null;
   private initPromise: Promise<void> | null = null;
   private currentMultiPv = 0;
   private disposed = false;
+  private disabled = false;
+  private consecutiveWorkerFailures = 0;
 
   private lineListeners = new Set<(line: string) => void>();
-  private activeCancel: (() => void) | null = null;
+  private pendingWaiters = new Set<PendingWaiter>();
+  private activeCancel: ((reason?: Error) => void) | null = null;
   private evalChain: Promise<unknown> = Promise.resolve();
 
   constructor(options: StockfishClientOptions = {}) {
@@ -246,16 +312,24 @@ export class StockfishClient {
     this.defaultMovetimeMs = options.defaultMovetimeMs ?? 300;
     this.defaultMultiPv = options.defaultMultiPv ?? 3;
     this.initTimeoutMs = options.initTimeoutMs ?? 15000;
+    this.maxWorkerFailures = options.maxWorkerFailures ?? 3;
   }
 
   get isReady(): boolean {
-    return this.worker !== null && !this.disposed;
+    return this.worker !== null && !this.disposed && !this.disabled;
+  }
+
+  get isDisabled(): boolean {
+    return this.disabled;
   }
 
   /** Lazily spawns the Web Worker and completes UCI handshake (`uci` -> `uciok`, `isready` -> `readyok`). */
   async init(): Promise<void> {
     if (this.disposed) {
       throw new Error('StockfishClient has been disposed.');
+    }
+    if (this.disabled) {
+      throw new Error('Stockfish disabled after repeated worker failures.');
     }
     if (this.initPromise) return this.initPromise;
 
@@ -290,8 +364,10 @@ export class StockfishClient {
     if (this.disposed) {
       return Promise.reject(new Error('StockfishClient has been disposed.'));
     }
+    if (this.disabled) {
+      return Promise.reject(new Error('Stockfish disabled after repeated worker failures.'));
+    }
 
-    // Cancel any currently running search so the latest position runs immediately
     if (this.activeCancel) {
       this.activeCancel();
       this.activeCancel = null;
@@ -320,10 +396,12 @@ export class StockfishClient {
   /** Cleanly terminates the Stockfish Web Worker. */
   dispose(): void {
     this.disposed = true;
+    const disposeErr = new Error('StockfishClient disposed');
     if (this.activeCancel) {
-      this.activeCancel();
+      this.activeCancel(disposeErr);
       this.activeCancel = null;
     }
+    this.rejectAllWaiters(disposeErr);
     if (this.worker) {
       try {
         this.worker.postMessage('quit');
@@ -356,13 +434,40 @@ export class StockfishClient {
     }
   };
 
-  private handleWorkerError = (): void => {
-    // Reject any active evaluation cleanly; next call can re-init if needed.
-    if (this.activeCancel) {
-      this.activeCancel();
-      this.activeCancel = null;
+  /**
+   * M5: Rejects all pending init/ready waiters and any active search immediately,
+   * cleans up the crashed worker, resets `initPromise = null` so the next call
+   * can spawn a fresh worker, and disables Stockfish after `maxWorkerFailures`.
+   */
+  private handleWorkerError = (ev: unknown): void => {
+    this.consecutiveWorkerFailures += 1;
+    if (this.consecutiveWorkerFailures >= this.maxWorkerFailures) {
+      this.disabled = true;
     }
+
+    const detail =
+      ev && typeof ev === 'object' && 'message' in ev && typeof (ev as { message: unknown }).message === 'string'
+        ? (ev as { message: string }).message
+        : 'Worker crashed or failed to load';
+    const workerError = new Error(`Stockfish worker error: ${detail}`);
+
+    if (this.activeCancel) {
+      const cancel = this.activeCancel;
+      this.activeCancel = null;
+      cancel(workerError);
+    }
+    this.rejectAllWaiters(workerError);
+    this.cleanupWorker();
+    this.initPromise = null;
   };
+
+  private rejectAllWaiters(err: Error): void {
+    for (const waiter of [...this.pendingWaiters]) {
+      waiter.cleanup();
+      waiter.reject(err);
+    }
+    this.pendingWaiters.clear();
+  }
 
   private cleanupWorker(): void {
     if (this.worker) {
@@ -381,19 +486,26 @@ export class StockfishClient {
 
   private waitForLine(predicate: (line: string) => boolean, timeoutMs: number): Promise<string> {
     return new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => {
+      const cleanup = () => {
+        clearTimeout(timer);
         this.lineListeners.delete(onLine);
+        this.pendingWaiters.delete(waiter);
+      };
+
+      const timer = setTimeout(() => {
+        cleanup();
         reject(new Error(`Stockfish UCI timed out after ${timeoutMs}ms`));
       }, timeoutMs);
 
       const onLine = (line: string) => {
         if (predicate(line)) {
-          clearTimeout(timer);
-          this.lineListeners.delete(onLine);
+          cleanup();
           resolve(line);
         }
       };
 
+      const waiter: PendingWaiter = { reject, cleanup };
+      this.pendingWaiters.add(waiter);
       this.lineListeners.add(onLine);
     });
   }
@@ -430,7 +542,6 @@ export class StockfishClient {
     const movetimeMs = Math.max(50, Math.min(options.movetimeMs ?? this.defaultMovetimeMs, 5000));
     const multiPv = Math.max(1, Math.min(options.multiPv ?? this.defaultMultiPv, 5));
 
-    // Check if the game is already over (checkmate/stalemate -> no legal moves to search)
     const boardCheck = new Chess(fen);
     if (boardCheck.isGameOver()) {
       const turn = getSideToMoveFromFen(fen);
@@ -452,13 +563,15 @@ export class StockfishClient {
       };
     }
 
-    await this.configureMultiPv(multiPv);
+    const legalCount = boardCheck.moves().length;
+    const effectiveMultiPv = Math.min(multiPv, Math.max(1, legalCount));
+
+    await this.configureMultiPv(effectiveMultiPv);
 
     const turn = getSideToMoveFromFen(fen);
     const whiteSign = turn === 'w' ? 1 : -1;
 
-    const linesByPv = new Map<number, ParsedInfoLine>();
-    let maxDepth = 0;
+    const linesByDepth = new Map<number, Map<number, ParsedInfoLine>>();
 
     return new Promise<StockfishEval>((resolve, reject) => {
       let settled = false;
@@ -476,13 +589,17 @@ export class StockfishClient {
         cb();
       };
 
-      const cancel = () => {
-        try {
-          this.worker?.postMessage('stop');
-        } catch {
-          // Ignore stop errors
+      const cancel = (reason?: Error) => {
+        if (!reason) {
+          try {
+            this.worker?.postMessage('stop');
+          } catch {
+            // Ignore stop errors
+          }
         }
-        finish(() => reject(new DOMException('Stockfish evaluation superseded', 'AbortError')));
+        finish(() =>
+          reject(reason ?? new DOMException('Stockfish evaluation superseded', 'AbortError')),
+        );
       };
 
       const onExternalAbort = () => cancel();
@@ -496,7 +613,8 @@ export class StockfishClient {
           // Ignore
         }
         finish(() => {
-          if (linesByPv.size > 0) {
+          if (linesByDepth.size > 0) {
+            this.consecutiveWorkerFailures = 0;
             resolve(buildEvalResult());
           } else {
             reject(new Error(`Stockfish search timed out after ${hardTimeoutMs}ms`));
@@ -505,8 +623,12 @@ export class StockfishClient {
       }, hardTimeoutMs);
 
       const buildEvalResult = (fallbackBestMoveUci?: string): StockfishEval => {
-        const sortedPvs = [...linesByPv.values()].sort((a, b) => a.multipv - b.multipv);
-        const bestMoves: BestMoveLine[] = sortedPvs.slice(0, multiPv).map((info) => {
+        const { lines: selectedPvs, depth: selectedDepth } = selectBestPvLines(
+          linesByDepth,
+          effectiveMultiPv,
+        );
+
+        const bestMoves: BestMoveLine[] = selectedPvs.map((info) => {
           const { firstSanEn, firstSanDe, pvSanDe } = convertPvUciToSan(fen, info.pvUci, 6);
           return {
             uci: info.pvUci[0],
@@ -548,7 +670,7 @@ export class StockfishClient {
 
         return {
           fen,
-          depth: maxDepth,
+          depth: selectedDepth,
           scoreCp,
           mate,
           bestMoves,
@@ -560,13 +682,18 @@ export class StockfishClient {
         if (line.startsWith('info ')) {
           const parsed = parseUciInfoLine(line);
           if (parsed) {
-            if (parsed.depth > maxDepth) maxDepth = parsed.depth;
-            linesByPv.set(parsed.multipv, parsed);
+            let pvMap = linesByDepth.get(parsed.depth);
+            if (!pvMap) {
+              pvMap = new Map<number, ParsedInfoLine>();
+              linesByDepth.set(parsed.depth, pvMap);
+            }
+            pvMap.set(parsed.multipv, parsed);
           }
           return;
         }
         if (line.startsWith('bestmove ')) {
           const bestUci = line.split(/\s+/)[1];
+          this.consecutiveWorkerFailures = 0;
           finish(() => resolve(buildEvalResult(bestUci)));
         }
       };
