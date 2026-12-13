@@ -20,6 +20,7 @@ import { DEFAULT_LIVE_SETTINGS } from './types';
 import type {
   BoardAnnotations,
   BoardOrientation,
+  BriefingReason,
   DemonstrateLineRequest,
   LiveSettings,
   LiveThinkingLevel,
@@ -248,6 +249,10 @@ function captureSnapshot(chess: ChessService): BoardSnapshot {
 function buildQuickBriefing(
   chess: ChessService,
   skillLevel: SkillLevel,
+  options?: {
+    reason?: BriefingReason;
+    boardOrientation?: BoardOrientation;
+  },
 ): PositionBriefing {
   const activeHistory = chess.getActiveHistory();
   const status = chess.getGameStatus();
@@ -267,6 +272,8 @@ function buildQuickBriefing(
     explorerMoves: [],
     traps: trapsDb.isLoaded ? trapsDb.findTraps(fen) : [],
     skillLevel,
+    reason: options?.reason,
+    boardOrientation: options?.boardOrientation,
     isCheck: status.isCheck,
     isCheckmate: status.isCheckmate,
     isStalemate: status.isStalemate,
@@ -305,23 +312,43 @@ export function App() {
     highlights: [],
     arrows: [],
   });
+  const [previewAnnotations, setPreviewAnnotations] = useState<BoardAnnotations>({
+    highlights: [],
+    arrows: [],
+  });
   const [demonstration, setDemonstration] =
     useState<DemonstrateLineRequest | null>(null);
   const [inactivityNotice, setInactivityNotice] = useState<string | null>(null);
 
   const [latestBriefing, setLatestBriefing] = useState<PositionBriefing>(() =>
-    buildQuickBriefing(chessRef.current, settings.skillLevel),
+    buildQuickBriefing(chessRef.current, settings.skillLevel, {
+      reason: 'session_start',
+      boardOrientation: 'white',
+    }),
   );
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
+  const orientationRef = useRef<BoardOrientation>(orientation);
+  orientationRef.current = orientation;
+
+  const isPreviewActiveRef = useRef(false);
   const evalByFenRef = useRef<Map<string, StockfishEval>>(new Map());
   const briefingAbortRef = useRef<AbortController | null>(null);
   const sendBoardUpdateRef = useRef<
     ((briefing: PositionBriefing, opts?: { promptTutor?: boolean }) => void) | null
   >(null);
   const sessionStatusRef = useRef<string>('disconnected');
+  const isUserSpeakingRef = useRef(false);
+
+  const cacheStockfishEval = useCallback((fen: string, evalResult: StockfishEval) => {
+    evalByFenRef.current.set(fen, evalResult);
+    if (evalByFenRef.current.size > 120) {
+      const firstKey = evalByFenRef.current.keys().next().value;
+      if (firstKey) evalByFenRef.current.delete(firstKey);
+    }
+  }, []);
 
   const syncBoardFromService = useCallback(() => {
     setBoard(captureSnapshot(chessRef.current));
@@ -329,10 +356,15 @@ export function App() {
 
   /**
    * Computes a full position briefing (ECO + Traps + Stockfish WASM + Lichess Explorer)
-   * in the background without blocking the UI and forwards it silently to Gemini Live.
+   * in the background without blocking the UI and forwards it to Gemini Live.
    */
   const runBackgroundBriefing = useCallback(
-    async (options: { notifyLive: boolean; previousFen?: string | null }) => {
+    async (options: {
+      notifyLive: boolean;
+      reason: BriefingReason;
+      previousFen?: string | null;
+      promptTutor?: boolean;
+    }) => {
       briefingAbortRef.current?.abort();
       const controller = new AbortController();
       briefingAbortRef.current = controller;
@@ -340,10 +372,24 @@ export function App() {
       const chess = chessRef.current;
       const targetFen = chess.getFen();
       const currentSettings = settingsRef.current;
+      const boardOrientation = orientationRef.current;
 
       // Immediately update the synchronous local briefing so connect() always has fresh context
-      const quick = buildQuickBriefing(chess, currentSettings.skillLevel);
+      const quick = buildQuickBriefing(chess, currentSettings.skillLevel, {
+        reason: options.reason,
+        boardOrientation,
+      });
       setLatestBriefing(quick);
+
+      // M1: while connecting/reconnecting, immediately queue the quick snapshot so
+      // setupComplete never flushes a stale pre-move position if it completes before Stockfish.
+      if (
+        options.notifyLive &&
+        (sessionStatusRef.current === 'connecting' ||
+          sessionStatusRef.current === 'reconnecting')
+      ) {
+        sendBoardUpdateRef.current?.(quick, { promptTutor: false });
+      }
 
       const previousEval = options.previousFen
         ? (evalByFenRef.current.get(options.previousFen) ?? null)
@@ -363,6 +409,10 @@ export function App() {
             ratingPreset: currentSettings.explorerRatings,
             lichessToken: currentSettings.lichessToken || undefined,
             previousEval,
+            previousFen: options.previousFen ?? undefined,
+            onStockfishEval: cacheStockfishEval,
+            reason: options.reason,
+            boardOrientation,
             signal: controller.signal,
           },
         );
@@ -372,11 +422,7 @@ export function App() {
         }
 
         if (fullBriefing.stockfish) {
-          evalByFenRef.current.set(targetFen, fullBriefing.stockfish);
-          if (evalByFenRef.current.size > 120) {
-            const firstKey = evalByFenRef.current.keys().next().value;
-            if (firstKey) evalByFenRef.current.delete(firstKey);
-          }
+          cacheStockfishEval(targetFen, fullBriefing.stockfish);
         }
 
         setLatestBriefing(fullBriefing);
@@ -388,24 +434,34 @@ export function App() {
           );
         }
 
-        if (options.notifyLive && sessionStatusRef.current === 'connected') {
-          sendBoardUpdateRef.current?.(fullBriefing, { promptTutor: false });
+        // H5 & M1: Always delegate delivery/queuing to GeminiLiveClient (never drop on connecting/reconnecting).
+        // Only trigger a tutor response on user moves when the user is not currently speaking.
+        if (options.notifyLive) {
+          const shouldPrompt =
+            Boolean(options.promptTutor) && !isUserSpeakingRef.current;
+          sendBoardUpdateRef.current?.(fullBriefing, {
+            promptTutor: shouldPrompt,
+          });
         }
       } catch {
         // Non-fatal: UI continues smoothly even if engine/network is unavailable
       }
     },
-    [],
+    [cacheStockfishEval],
   );
 
-  // Load local CC0 ECO database and traps.pgn once on mount
+  // Load local CC0 ECO database and traps.json once on mount
   useEffect(() => {
     let active = true;
 
     void Promise.allSettled([openingsDb.load(), trapsDb.load()]).then(() => {
       if (!active) return;
       syncBoardFromService();
-      void runBackgroundBriefing({ notifyLive: false, previousFen: null });
+      void runBackgroundBriefing({
+        notifyLive: false,
+        reason: 'session_start',
+        previousFen: null,
+      });
     });
 
     return () => {
@@ -424,20 +480,36 @@ export function App() {
       const result = chessRef.current.executeTool(name, args);
 
       if (result.ok) {
-        if (result.clearAnnotations) {
-          setAnnotations({ highlights: [], arrows: [] });
-        } else if (result.appliedAnnotations) {
-          setAnnotations(result.appliedAnnotations);
-        }
-
         if (result.demonstration) {
+          isPreviewActiveRef.current = true;
+          setPreviewAnnotations({ highlights: [], arrows: [] });
           setDemonstration(result.demonstration);
         }
 
         if (result.playedMove) {
+          isPreviewActiveRef.current = false;
           setDemonstration(null);
+          setAnnotations({ highlights: [], arrows: [] });
+          setPreviewAnnotations({ highlights: [], arrows: [] });
           syncBoardFromService();
-          void runBackgroundBriefing({ notifyLive: true, previousFen });
+          void runBackgroundBriefing({
+            notifyLive: true,
+            reason: 'tutor_move',
+            previousFen,
+            promptTutor: false,
+          });
+        } else if (result.clearAnnotations) {
+          if (isPreviewActiveRef.current) {
+            setPreviewAnnotations({ highlights: [], arrows: [] });
+          } else {
+            setAnnotations({ highlights: [], arrows: [] });
+          }
+        } else if (result.appliedAnnotations) {
+          if (isPreviewActiveRef.current) {
+            setPreviewAnnotations(result.appliedAnnotations);
+          } else {
+            setAnnotations(result.appliedAnnotations);
+          }
         }
       }
 
@@ -459,6 +531,7 @@ export function App() {
 
   sendBoardUpdateRef.current = live.sendBoardUpdate;
   sessionStatusRef.current = live.state.status;
+  isUserSpeakingRef.current = live.state.isUserSpeaking;
 
   // User board actions
   const handleUserMove = useCallback(
@@ -477,10 +550,17 @@ export function App() {
       if (!played) return false;
 
       chess.clearAnnotations();
+      isPreviewActiveRef.current = false;
       setAnnotations({ highlights: [], arrows: [] });
+      setPreviewAnnotations({ highlights: [], arrows: [] });
       setDemonstration(null);
       syncBoardFromService();
-      void runBackgroundBriefing({ notifyLive: true, previousFen });
+      void runBackgroundBriefing({
+        notifyLive: true,
+        reason: 'user_move',
+        previousFen,
+        promptTutor: true,
+      });
       return true;
     },
     [runBackgroundBriefing, syncBoardFromService],
@@ -492,10 +572,17 @@ export function App() {
       if (!chess.jumpToPly(ply)) return;
 
       chess.clearAnnotations();
+      isPreviewActiveRef.current = false;
       setAnnotations({ highlights: [], arrows: [] });
+      setPreviewAnnotations({ highlights: [], arrows: [] });
       setDemonstration(null);
       syncBoardFromService();
-      void runBackgroundBriefing({ notifyLive: true, previousFen: null });
+      void runBackgroundBriefing({
+        notifyLive: true,
+        reason: 'navigate',
+        previousFen: null,
+        promptTutor: false,
+      });
     },
     [runBackgroundBriefing, syncBoardFromService],
   );
@@ -505,10 +592,17 @@ export function App() {
     if (!chess.undo()) return;
 
     chess.clearAnnotations();
+    isPreviewActiveRef.current = false;
     setAnnotations({ highlights: [], arrows: [] });
+    setPreviewAnnotations({ highlights: [], arrows: [] });
     setDemonstration(null);
     syncBoardFromService();
-    void runBackgroundBriefing({ notifyLive: true, previousFen: null });
+    void runBackgroundBriefing({
+      notifyLive: true,
+      reason: 'navigate',
+      previousFen: null,
+      promptTutor: false,
+    });
   }, [runBackgroundBriefing, syncBoardFromService]);
 
   const handleForward = useCallback(() => {
@@ -516,31 +610,56 @@ export function App() {
     if (!chess.redo()) return;
 
     chess.clearAnnotations();
+    isPreviewActiveRef.current = false;
     setAnnotations({ highlights: [], arrows: [] });
+    setPreviewAnnotations({ highlights: [], arrows: [] });
     setDemonstration(null);
     syncBoardFromService();
-    void runBackgroundBriefing({ notifyLive: true, previousFen: null });
+    void runBackgroundBriefing({
+      notifyLive: true,
+      reason: 'navigate',
+      previousFen: null,
+      promptTutor: false,
+    });
   }, [runBackgroundBriefing, syncBoardFromService]);
 
   const handleReset = useCallback(() => {
     const chess = chessRef.current;
     chess.reset();
+    isPreviewActiveRef.current = false;
     setAnnotations({ highlights: [], arrows: [] });
+    setPreviewAnnotations({ highlights: [], arrows: [] });
     setDemonstration(null);
     syncBoardFromService();
-    void runBackgroundBriefing({ notifyLive: true, previousFen: null });
+    void runBackgroundBriefing({
+      notifyLive: true,
+      reason: 'reset',
+      previousFen: null,
+      promptTutor: false,
+    });
   }, [runBackgroundBriefing, syncBoardFromService]);
 
   const handleFlipOrientation = useCallback(() => {
-    setOrientation((prev) => (prev === 'white' ? 'black' : 'white'));
-  }, []);
+    const next: BoardOrientation =
+      orientationRef.current === 'white' ? 'black' : 'white';
+    orientationRef.current = next;
+    setOrientation(next);
+    void runBackgroundBriefing({
+      notifyLive: true,
+      reason: 'navigate',
+      previousFen: null,
+      promptTutor: false,
+    });
+  }, [runBackgroundBriefing]);
 
   const getLegalTargets = useCallback((square: string): string[] => {
     return chessRef.current.getLegalMoves(square).map((m) => m.to);
   }, []);
 
   const handleDemonstrationEnd = useCallback(() => {
+    isPreviewActiveRef.current = false;
     setDemonstration(null);
+    setPreviewAnnotations({ highlights: [], arrows: [] });
   }, []);
 
   // Keyboard navigation for history (ArrowLeft / ArrowRight)
@@ -590,7 +709,11 @@ export function App() {
       settingsRef.current = next;
       persistSettings(next);
       setSettings(next);
-      void runBackgroundBriefing({ notifyLive: false, previousFen: null });
+      void runBackgroundBriefing({
+        notifyLive: false,
+        reason: 'skill_change',
+        previousFen: null,
+      });
     },
     [runBackgroundBriefing],
   );
@@ -601,8 +724,13 @@ export function App() {
       persistSettings(nextSettings);
       setSettings(nextSettings);
       setIsSettingsOpen(false);
+      setInactivityNotice(null);
       live.clearError();
-      void runBackgroundBriefing({ notifyLive: false, previousFen: null });
+      void runBackgroundBriefing({
+        notifyLive: false,
+        reason: 'skill_change',
+        previousFen: null,
+      });
     },
     [live, runBackgroundBriefing],
   );
@@ -616,6 +744,10 @@ export function App() {
   );
 
   const hasApiKey = Boolean(settings.apiKey.trim());
+  const isSessionActive =
+    live.state.status === 'connected' ||
+    live.state.status === 'connecting' ||
+    live.state.status === 'reconnecting';
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#262421] text-[#e5e2dc] flex items-center justify-center p-4 lg:p-6">
@@ -628,6 +760,7 @@ export function App() {
             opening={board.opening}
             lastMove={board.lastMove}
             annotations={annotations}
+            previewAnnotations={previewAnnotations}
             demonstration={demonstration}
             onMove={handleUserMove}
             getLegalTargets={getLegalTargets}
@@ -671,6 +804,7 @@ export function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         settings={settings}
+        isSessionActive={isSessionActive}
         onSave={handleSaveSettings}
         onClose={() => setIsSettingsOpen(false)}
         modelPresets={MODEL_PRESETS}

@@ -1,6 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { LiveSessionState, PositionBriefing, ToolExecutor } from './types';
+
+const liveMock = vi.hoisted(() => ({
+  sendBoardUpdate: vi.fn<(briefing: PositionBriefing, opts?: { promptTutor?: boolean }) => void>(),
+  connect: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+  disconnect: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+  toggleMicMute: vi.fn(),
+  setMicMuted: vi.fn(),
+  toggleTutorMute: vi.fn(),
+  setTutorMuted: vi.fn(),
+  interruptTutor: vi.fn(),
+  clearError: vi.fn(),
+  state: {
+    status: 'disconnected',
+    isMicMuted: false,
+    isTutorMuted: false,
+    isTutorSpeaking: false,
+    isUserSpeaking: false,
+    micLevel: 0,
+    elapsedSeconds: 0,
+    lastActivityAt: null,
+    error: null,
+  } as LiveSessionState,
+  lastToolExecutor: null as ToolExecutor | null,
+  lastOnInactivityDisconnect: null as ((minutes: number) => void) | null,
+}));
 
 vi.mock('./chess', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./chess')>();
@@ -30,6 +56,32 @@ vi.mock('./chess', async (importOriginal) => {
   };
 });
 
+vi.mock('./live', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./live')>();
+  return {
+    ...actual,
+    useLiveSession: (options: {
+      toolExecutor: ToolExecutor;
+      onInactivityDisconnect?: (minutes: number) => void;
+    }) => {
+      liveMock.lastToolExecutor = options.toolExecutor;
+      liveMock.lastOnInactivityDisconnect = options.onInactivityDisconnect ?? null;
+      return {
+        state: liveMock.state,
+        connect: liveMock.connect,
+        disconnect: liveMock.disconnect,
+        toggleMicMute: liveMock.toggleMicMute,
+        setMicMuted: liveMock.setMicMuted,
+        toggleTutorMute: liveMock.toggleTutorMute,
+        setTutorMuted: liveMock.setTutorMuted,
+        interruptTutor: liveMock.interruptTutor,
+        sendBoardUpdate: liveMock.sendBoardUpdate,
+        clearError: liveMock.clearError,
+      };
+    },
+  };
+});
+
 import { lichessExplorer } from './chess';
 import App from './App';
 
@@ -37,6 +89,23 @@ describe('App integration', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
+    liveMock.sendBoardUpdate.mockReset();
+    liveMock.connect.mockClear();
+    liveMock.disconnect.mockClear();
+    liveMock.clearError.mockClear();
+    liveMock.state = {
+      status: 'disconnected',
+      isMicMuted: false,
+      isTutorMuted: false,
+      isTutorSpeaking: false,
+      isUserSpeaking: false,
+      micLevel: 0,
+      elapsedSeconds: 0,
+      lastActivityAt: null,
+      error: null,
+    };
+    liveMock.lastToolExecutor = null;
+    liveMock.lastOnInactivityDisconnect = null;
   });
 
   it('renders the calm Lichess desktop layout without a transcript box', () => {
@@ -140,5 +209,100 @@ describe('App integration', () => {
     ) as { thinkingLevel?: string; model?: string };
     expect(saved.thinkingLevel).toBe('LOW');
     expect(saved.model).toBe('gemini-4-live');
+  });
+
+  it('forwards user moves with promptTutor=true & reason=user_move even while connecting, and navigate/tutor_move with promptTutor=false (H5, M1, M4)', async () => {
+    liveMock.state.status = 'connecting';
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    const e2 = container.querySelector('[data-square="e2"]') as HTMLElement;
+    const e4 = container.querySelector('[data-square="e4"]') as HTMLElement;
+    expect(e2).toBeTruthy();
+    expect(e4).toBeTruthy();
+
+    await user.click(e2);
+    await user.click(e4);
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'user_move',
+          boardOrientation: 'white',
+          ply: 1,
+        }),
+        { promptTutor: true },
+      );
+    });
+
+    // Tutor replies via play_move -> promptTutor must be false & reason='tutor_move'
+    liveMock.sendBoardUpdate.mockClear();
+    await act(async () => {
+      const res = await liveMock.lastToolExecutor?.('play_move', { move: 'e5' });
+      expect(res?.ok).toBe(true);
+    });
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'tutor_move',
+          ply: 2,
+        }),
+        { promptTutor: false },
+      );
+    });
+
+    // Back navigation -> reason='navigate', promptTutor=false
+    liveMock.sendBoardUpdate.mockClear();
+    await user.click(screen.getByRole('button', { name: /Zurück/i }));
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'navigate',
+          ply: 1,
+        }),
+        { promptTutor: false },
+      );
+    });
+
+    // Reset -> reason='reset', promptTutor=false
+    liveMock.sendBoardUpdate.mockClear();
+    await user.click(screen.getByRole('button', { name: /Neustart/i }));
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'reset',
+          ply: 0,
+        }),
+        { promptTutor: false },
+      );
+    });
+  });
+
+  it('clears inactivityNotice on saving settings (N7) and shows active-session hint in SettingsModal (N8)', async () => {
+    liveMock.state.status = 'connected';
+    const user = userEvent.setup();
+    render(<App />);
+
+    act(() => {
+      liveMock.lastOnInactivityDisconnect?.(10);
+    });
+
+    expect(
+      screen.getByText(/Gespräch nach 10 Min\. Inaktivität automatisch beendet/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /API-Key \/ Settings/i }));
+    expect(
+      screen.getByText(/wirken ab dem nächsten Gespräch/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Speichern/i }));
+
+    expect(
+      screen.queryByText(/Gespräch nach 10 Min\. Inaktivität automatisch beendet/i),
+    ).not.toBeInTheDocument();
   });
 });
