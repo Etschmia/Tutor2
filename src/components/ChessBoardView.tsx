@@ -576,13 +576,13 @@ export function ChessBoardView({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {onOpenSaveSession ? (
             <button
               type="button"
               onClick={onOpenSaveSession}
               title="Aktuelle Sitzung speichern"
-              className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 py-1 text-xs font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-1.5 sm:px-2 py-1 text-xs font-medium text-[#e5e2dc] whitespace-nowrap transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
             >
               <Bookmark className="h-3.5 w-3.5 text-[#769656]" aria-hidden="true" />
               <span>Speichern</span>
@@ -594,7 +594,7 @@ export function ChessBoardView({
               type="button"
               onClick={onOpenLoadSession}
               title="Gespeicherte Sitzung laden"
-              className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 py-1 text-xs font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-1.5 sm:px-2 py-1 text-xs font-medium text-[#e5e2dc] whitespace-nowrap transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
             >
               <FolderOpen className="h-3.5 w-3.5 text-[#d4af37]" aria-hidden="true" />
               <span>Laden</span>
@@ -606,7 +606,7 @@ export function ChessBoardView({
               type="button"
               onClick={onOpenLichessImport}
               title="Lichess-Partie per URL laden"
-              className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 py-1 text-xs font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-1.5 sm:px-2 py-1 text-xs font-medium text-[#e5e2dc] whitespace-nowrap transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
             >
               <Globe className="h-3.5 w-3.5 text-[#9e9b95]" aria-hidden="true" />
               <span>Lichess</span>
@@ -770,31 +770,31 @@ export function ChessBoardView({
         </div>
       </div>
 
-      {/* Bottom Control Bar */}
+      {/* Bottom Control Bar (fits cleanly inside 390px viewports without clipping/overflow) */}
       <div
         role="toolbar"
         aria-label="Brett-Steuerung"
-        className={`${boardColumnWidth} flex items-center justify-between gap-2 pt-0.5`}
+        className={`${boardColumnWidth} flex items-center justify-between gap-1 sm:gap-2 pt-0.5 min-w-0`}
       >
         <button
           type="button"
           onClick={onReset}
           disabled={!resetEnabled}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#3d3a35] bg-[#302e2b] px-3 py-2 text-sm font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          className="inline-flex items-center gap-1 sm:gap-1.5 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium text-[#e5e2dc] whitespace-nowrap shrink-0 transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
-          <RotateCcw className="h-4 w-4 text-[#9e9b95]" aria-hidden="true" />
+          <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#9e9b95]" aria-hidden="true" />
           <span>Neustart</span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onBack}
             disabled={!canGoBack}
             aria-label="Einen Zug zurück"
-            className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-3.5 py-2 text-sm font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center gap-0.5 sm:gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 sm:px-3.5 py-2 text-xs sm:text-sm font-medium text-[#e5e2dc] whitespace-nowrap shrink-0 transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
             <span>Zurück</span>
           </button>
 
@@ -803,10 +803,10 @@ export function ChessBoardView({
             onClick={onForward}
             disabled={!canGoForward}
             aria-label="Einen Zug vor"
-            className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-3.5 py-2 text-sm font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center gap-0.5 sm:gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 sm:px-3.5 py-2 text-xs sm:text-sm font-medium text-[#e5e2dc] whitespace-nowrap shrink-0 transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <span>Vor</span>
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -814,9 +814,9 @@ export function ChessBoardView({
           type="button"
           onClick={onFlipOrientation}
           aria-label="Brett drehen"
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#3d3a35] bg-[#302e2b] px-3 py-2 text-sm font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
+          className="inline-flex items-center gap-1 sm:gap-1.5 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium text-[#e5e2dc] whitespace-nowrap shrink-0 transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
         >
-          <RefreshCw className="h-4 w-4 text-[#9e9b95]" aria-hidden="true" />
+          <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#9e9b95]" aria-hidden="true" />
           <span>Drehen</span>
         </button>
       </div>

@@ -12,8 +12,10 @@ export interface SavedSessionsModalProps {
   sessions: SavedSession[];
   /** Pre-filled editable name suggestion for save mode */
   defaultName?: string;
-  /** Called when user submits a name in save mode */
-  onSaveSession: (name: string) => void;
+  /** Optional German error message shown inside save mode when saving fails */
+  saveError?: string | null;
+  /** Called when user submits a name in save mode; return false / error string or throw to keep modal open */
+  onSaveSession: (name: string) => boolean | string | void;
   /** Called when user clicks a saved session in load mode */
   onLoadSession: (session: SavedSession) => void;
   /** Called when user confirms deleting a saved session */
@@ -49,18 +51,21 @@ export function SavedSessionsModal({
   mode,
   sessions,
   defaultName = '',
+  saveError = null,
   onSaveSession,
   onLoadSession,
   onDeleteSession,
   onClose,
 }: SavedSessionsModalProps) {
   const [sessionName, setSessionName] = useState(defaultName);
+  const [localError, setLocalError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<SavedSession | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setSessionName(defaultName);
+    setLocalError(null);
     setPendingDelete(null);
     if (mode === 'save') {
       window.setTimeout(() => {
@@ -90,12 +95,31 @@ export function SavedSessionsModal({
 
   if (!isOpen) return null;
 
+  const displayedSaveError = saveError || localError;
+
   const handleSaveSubmit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = sessionName.trim();
     if (!trimmed) return;
-    onSaveSession(trimmed);
-    onClose();
+    setLocalError(null);
+
+    try {
+      const result = onSaveSession(trimmed);
+      if (result === false) {
+        return;
+      }
+      if (typeof result === 'string' && result.trim()) {
+        setLocalError(result.trim());
+        return;
+      }
+      onClose();
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim()
+          ? error.message
+          : 'Sitzung konnte nicht im Browser gespeichert werden.';
+      setLocalError(message);
+    }
   };
 
   const handleConfirmDelete = () => {
@@ -156,12 +180,25 @@ export function SavedSessionsModal({
                 maxLength={100}
                 placeholder="z. B. Italienische Partie – Zug 5"
                 value={sessionName}
-                onChange={(event) => setSessionName(event.target.value)}
+                onChange={(event) => {
+                  setSessionName(event.target.value);
+                  if (localError) setLocalError(null);
+                }}
                 className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm text-[#e5e2dc] placeholder:text-[#9e9b95]/60 focus:border-[#769656] focus:outline-none"
               />
               <p className="text-xs text-[#9e9b95]">
                 Speichert Stellung, Zugfolge und Brettausrichtung lokal in deinem Browser.
               </p>
+
+              {displayedSaveError ? (
+                <div
+                  role="alert"
+                  data-testid="save-session-error"
+                  className="rounded-md border border-[#d64545]/60 bg-[#d64545]/15 px-3 py-2 text-xs text-[#f3a6a6] leading-relaxed"
+                >
+                  {displayedSaveError}
+                </div>
+              ) : null}
             </div>
 
             <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-[#3d3a35] bg-[#262421]/70">

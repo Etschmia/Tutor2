@@ -75,6 +75,70 @@ describe('SavedSessionsModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps modal open and shows German error alert when saving fails (R11)', () => {
+    const onClose = vi.fn();
+    const onSaveSession = vi.fn(() => false);
+
+    const { rerender } = render(
+      <SavedSessionsModal
+        isOpen={true}
+        mode="save"
+        sessions={[]}
+        defaultName="Italienische Partie"
+        saveError={null}
+        onSaveSession={onSaveSession}
+        onLoadSession={vi.fn()}
+        onDeleteSession={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(onSaveSession).toHaveBeenCalledWith('Italienische Partie');
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(
+      <SavedSessionsModal
+        isOpen={true}
+        mode="save"
+        sessions={[]}
+        defaultName="Italienische Partie"
+        saveError="Speicherplatz im Browser ist voll."
+        onSaveSession={onSaveSession}
+        onLoadSession={vi.fn()}
+        onDeleteSession={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+
+    expect(screen.getByTestId('save-session-error')).toHaveTextContent(
+      'Speicherplatz im Browser ist voll.',
+    );
+
+    // Throwing an Error from onSaveSession also keeps modal open and displays its message
+    rerender(
+      <SavedSessionsModal
+        isOpen={true}
+        mode="save"
+        sessions={[]}
+        defaultName="Italienische Partie"
+        saveError={null}
+        onSaveSession={() => {
+          throw new Error('Privater Modus blockiert localStorage.');
+        }}
+        onLoadSession={vi.fn()}
+        onDeleteSession={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('save-session-error')).toHaveTextContent(
+      'Privater Modus blockiert localStorage.',
+    );
+  });
+
   it('lists saved sessions with Lichess pill, loads on click, and confirms deletion', () => {
     const onLoadSession = vi.fn();
     const onDeleteSession = vi.fn();

@@ -64,4 +64,33 @@ describe('LichessImportModal', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps Abbrechen, Escape, and X enabled while loading to abort fetch (R13)', () => {
+    const onCancel = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <LichessImportModal
+        isOpen={true}
+        isLoading={true}
+        error={null}
+        onImport={vi.fn()}
+        onCancel={onCancel}
+        onClose={onClose}
+      />,
+    );
+
+    const cancelBtn = screen.getByRole('button', { name: 'Abbrechen' });
+    const closeBtn = screen.getByRole('button', { name: 'Dialog schließen' });
+
+    expect(cancelBtn).toBeEnabled();
+    expect(closeBtn).toBeEnabled();
+
+    fireEvent.click(cancelBtn);
+    fireEvent.click(closeBtn);
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(onCancel).toHaveBeenCalledTimes(3);
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
 });

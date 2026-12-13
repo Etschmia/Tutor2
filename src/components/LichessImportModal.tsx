@@ -11,7 +11,9 @@ export interface LichessImportModalProps {
   error?: string | null;
   /** Called with the entered Lichess URL or game ID */
   onImport: (url: string) => Promise<void> | void;
-  /** Called when the user cancels or closes the modal */
+  /** Optional explicit cancel callback (invoked before onClose when cancelling during load) */
+  onCancel?: () => void;
+  /** Called when the user cancels or closes the modal (also enabled while loading) */
   onClose: () => void;
 }
 
@@ -20,10 +22,21 @@ export function LichessImportModal({
   isLoading = false,
   error = null,
   onImport,
+  onCancel,
   onClose,
 }: LichessImportModalProps) {
   const [urlInput, setUrlInput] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleDismiss = () => {
+    if (isLoading) {
+      onCancel?.();
+    }
+    onClose();
+  };
+
+  const handleDismissRef = useRef(handleDismiss);
+  handleDismissRef.current = handleDismiss;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -38,14 +51,14 @@ export function LichessImportModal({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        handleDismissRef.current();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -59,7 +72,7 @@ export function LichessImportModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
-      onClick={onClose}
+      onClick={handleDismiss}
       data-testid="lichess-import-backdrop"
     >
       <div
@@ -79,7 +92,7 @@ export function LichessImportModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleDismiss}
             aria-label="Dialog schließen"
             className="rounded-md p-1.5 text-[#9e9b95] transition-colors hover:bg-[#3a3733] hover:text-[#e5e2dc] cursor-pointer"
           >
@@ -129,7 +142,7 @@ export function LichessImportModal({
           <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-[#3d3a35] bg-[#262421]/70">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleDismiss}
               className="rounded-md border border-[#3d3a35] bg-[#302e2b] px-4 py-2 text-sm font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] cursor-pointer"
             >
               Abbrechen
