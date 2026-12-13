@@ -19,6 +19,8 @@ const SQUARE_RE = /^[a-h][1-8]$/;
 const UCI_RE = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/i;
 const VALID_COLORS = new Set<HighlightColor>(['green', 'red', 'yellow']);
 const MAX_DEMONSTRATION_MOVES = 12;
+const DEFAULT_DEMO_STEP_DELAY_MS = 850;
+const DEMO_RETURN_PAUSE_MS = 1200;
 
 export type MoveInput =
   | string
@@ -99,18 +101,17 @@ export function tryApplyMove(chess: Chess, input: MoveInput): Move | null {
       });
       if (moved) return moved;
     } catch {
-      // Fall through to SAN parsing (e.g. pawn capture or ambiguous token)
+      // Fall through to SAN parsing
     }
   }
 
-  // 2. Try direct English SAN (strict, then sloppy)
+  // 2. Try direct English SAN and converted German->English SAN
   const candidates = [cleaned];
   const convertedEn = toEnglishSan(cleaned);
   if (convertedEn && convertedEn !== cleaned) {
     candidates.push(convertedEn);
   }
 
-  // Also try case-normalized castling variants
   for (const candidate of [...candidates]) {
     if (candidate === '0-0' || candidate === 'o-o') candidates.push('O-O');
     if (candidate === '0-0-0' || candidate === 'o-o-o') candidates.push('O-O-O');
@@ -341,6 +342,8 @@ export class ChessService {
   private handleHighlightSquares(args: Record<string, unknown>): ToolExecutionResult {
     const rawSquares = args.squares;
     const rawColor = args.color;
+    // M3: Default to replacing previous highlights (aligned with draw_arrows)
+    const replace = typeof args.replace === 'boolean' ? args.replace : true;
 
     if (!Array.isArray(rawSquares) || rawSquares.length === 0) {
       return {
@@ -383,11 +386,16 @@ export class ChessService {
       }
     }
 
-    // Merge with existing highlights (replacing same square if already highlighted)
-    const remaining = this.annotations.highlights.filter((h) => !seen.has(h.square));
+    const nextHighlights = replace
+      ? validHighlights
+      : [
+          ...this.annotations.highlights.filter((h) => !seen.has(h.square)),
+          ...validHighlights,
+        ];
+
     this.annotations = {
       ...this.annotations,
-      highlights: [...remaining, ...validHighlights],
+      highlights: nextHighlights,
     };
 
     const sqList = validHighlights.map((h) => h.square).join(', ');
@@ -401,6 +409,8 @@ export class ChessService {
 
   private handleDrawArrows(args: Record<string, unknown>): ToolExecutionResult {
     const rawArrows = args.arrows;
+    const replace = typeof args.replace === 'boolean' ? args.replace : true;
+
     if (!Array.isArray(rawArrows) || rawArrows.length === 0) {
       return {
         ok: false,
@@ -452,9 +462,18 @@ export class ChessService {
       });
     }
 
+    const nextArrows = replace
+      ? parsedArrows
+      : [
+          ...this.annotations.arrows.filter(
+            (existing) => !parsedArrows.some((a) => a.from === existing.from && a.to === existing.to),
+          ),
+          ...parsedArrows,
+        ];
+
     this.annotations = {
       ...this.annotations,
-      arrows: parsedArrows,
+      arrows: nextArrows,
     };
 
     const summary = parsedArrows.map((a) => `${a.from}→${a.to}`).join(', ');
@@ -526,6 +545,10 @@ export class ChessService {
         ? args.stepDelayMs
         : undefined;
 
+    const effectiveStepMs = stepDelayMs ?? DEFAULT_DEMO_STEP_DELAY_MS;
+    const durationMs =
+      movesEn.length * effectiveStepMs + (returnToCurrent ? DEMO_RETURN_PAUSE_MS : 0);
+
     const demonstration: DemonstrateLineRequest = {
       id: createDemoId(),
       moves: movesEn,
@@ -539,8 +562,9 @@ export class ChessService {
     return {
       ok: true,
       tool: 'demonstrate_line',
-      message: `Variante wird vorgeführt: ${movesDe.join(' ')}.`,
+      message: `Variante wird vorgeführt (${(durationMs / 1000).toFixed(1)} s): ${movesDe.join(' ')}.`,
       demonstration,
+      durationMs,
     };
   }
 
@@ -554,6 +578,16 @@ export class ChessService {
       };
     }
 
+    // M8: Protect existing future moves when the user stepped back in the move list
+    if (this.currentPly < this.history.length) {
+      return {
+        ok: false,
+        tool: 'play_move',
+        message:
+          'Es existieren bereits weitere Züge nach dieser Stellung in der Zugliste. Nutze stattdessen demonstrate_line, um eine Variante vorzuführen, ohne den Partieverlauf zu löschen.',
+      };
+    }
+
     const played = this.playMove(rawMove);
     if (!played) {
       const sideLabel = this.getTurn() === 'w' ? 'Weiß' : 'Schwarz';
@@ -564,11 +598,16 @@ export class ChessService {
       };
     }
 
+    // M3: Clear stale arrows/highlights whenever a real move changes the board position
+    const cleared = this.clearAnnotations();
+
     return {
       ok: true,
       tool: 'play_move',
       message: `Zug ausgeführt: ${played.sanDe} (${played.sanEn}).`,
       playedMove: played,
+      appliedAnnotations: cleared,
+      clearAnnotations: true,
     };
   }
 
