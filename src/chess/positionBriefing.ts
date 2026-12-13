@@ -1,4 +1,5 @@
 import type {
+  BestMoveLine,
   BoardOrientation,
   BriefingReason,
   ExplorerMove,
@@ -48,6 +49,8 @@ export interface PositionBriefingInput {
   currentLichessAnalysis?: LichessPlyAnalysis;
   isExploringSideLine?: boolean;
   sideLineBranchPly?: number;
+  /** Best move/PV from the position BEFORE the last move (used for R4 blunder demonstration hints). */
+  previousBestLine?: BestMoveLine;
   isCheck: boolean;
   isCheckmate: boolean;
   isStalemate: boolean;
@@ -127,6 +130,8 @@ export function formatBriefingReason(reason: BriefingReason | undefined, ply: nu
       return 'Lichess-Partie geladen';
     case 'restore_game':
       return 'Originalpartie wiederhergestellt';
+    case 'flip_board':
+      return 'Brett gedreht (Perspektive gewechselt)';
     default:
       return null;
   }
@@ -187,11 +192,13 @@ function formatLichessGameContext(input: PositionBriefingInput): string[] {
     }${userColorLabel}`,
   );
 
-  // Include compact overview of key mistakes/blunders on game load / restore / session load
+  // R9: Include compact overview of key mistakes/blunders on load, restore, session start, and reconnect
   if (
     input.reason === 'load_lichess_game' ||
     input.reason === 'restore_game' ||
-    input.reason === 'load_session'
+    input.reason === 'load_session' ||
+    input.reason === 'session_start' ||
+    input.reason === 'reconnect'
   ) {
     const turningPoints = formatLichessTurningPoints(game);
     if (turningPoints) {
@@ -209,13 +216,22 @@ function formatLichessGameContext(input: PositionBriefingInput): string[] {
   } else if (input.currentLichessAnalysis?.judgment) {
     const j = input.currentLichessAnalysis.judgment;
     const jDe = JUDGMENT_DE[j.name];
-    const bestPart = input.currentLichessAnalysis.bestSanDe
-      ? ` Besser wäre ${input.currentLichessAnalysis.bestSanDe} gewesen.`
+    const bestDe = input.currentLichessAnalysis.bestSanDe;
+    const bestEn = input.currentLichessAnalysis.bestSanEn;
+    const bestPart = bestDe
+      ? ` Besser wäre ${bestDe}${bestEn && bestEn !== bestDe ? ` (EN: ${bestEn})` : ''} gewesen.`
       : '';
+    const varDe = input.currentLichessAnalysis.variationDe?.slice(0, 5) ?? [];
+    const varEn = input.currentLichessAnalysis.variationEn?.slice(0, 5) ?? [];
+    const prevPly = Math.max(0, input.ply - 1);
     const varPart =
-      input.currentLichessAnalysis.variationDe && input.currentLichessAnalysis.variationDe.length > 0
-        ? ` Bessere Variante: ${input.currentLichessAnalysis.variationDe.slice(0, 5).join(' ')}.`
-        : '';
+      varDe.length > 0
+        ? ` Bessere Variante ab Stellung vor dem letzten Zug (für demonstrate_line mit startBeforeLastMove: true / fromPly: ${prevPly}): ${varDe.join(' ')}${
+            varEn.length > 0 ? ` | EN: ${varEn.join(' ')}` : ''
+          }.`
+        : bestEn
+          ? ` Für demonstrate_line mit startBeforeLastMove: true (fromPly: ${prevPly}): EN: ${bestEn}.`
+          : '';
     out.push(`Lichess-Analyse zu diesem Zug: ${j.glyph} (${jDe}).${bestPart}${varPart}`);
   }
 
@@ -255,6 +271,7 @@ export function formatBriefingSummary(input: PositionBriefingInput): string {
     const mover = input.lastMove.color === 'w' ? 'Weiß' : 'Schwarz';
     const prefix =
       input.reason === 'navigate' ||
+      input.reason === 'flip_board' ||
       input.reason === 'load_lichess_game' ||
       input.reason === 'load_session' ||
       input.reason === 'restore_game'
@@ -310,7 +327,12 @@ export function formatBriefingSummary(input: PositionBriefingInput): string {
       const detail =
         input.stockfish.blunderHint ??
         `Bewertungsverlust von ${input.stockfish.evalDropCp ?? 0} cp.`;
-      lines.push(`${severity}: ${detail}`);
+      const prevBest = input.previousBestLine;
+      const demoHint =
+        prevBest && input.ply > 0
+          ? ` Alternative vor dem letzten Zug (für demonstrate_line mit startBeforeLastMove: true / fromPly: ${input.ply - 1}): ${prevBest.sanDe} (EN: ${prevBest.sanEn}).`
+          : '';
+      lines.push(`${severity}: ${detail}${demoHint}`);
     }
   }
 
@@ -453,6 +475,8 @@ export async function buildPositionBriefing(
       : Promise.resolve({ moves: [], source: 'fallback', poolLabel: '' });
 
   let stockfish: StockfishEval | null = null;
+  let resolvedPreviousEval: StockfishEval | null | undefined = options.previousEval;
+
   if (includeStockfish && deps.stockfish) {
     stockfish = await deps.stockfish.evaluateSafe(fen, {
       movetimeMs: options.movetimeMs,
@@ -467,16 +491,25 @@ export async function buildPositionBriefing(
       const previousFen =
         options.previousFen ??
         (activeFens.length >= 2 ? activeFens[activeFens.length - 2] : undefined);
+      // R9: Also backfill previousEval when navigating through an unanalyzed Lichess game
+      // (no server analysis at current ply) so local Stockfish still flags blunders while browsing!
+      const isBrowsingUnanalyzedLichessGame =
+        options.reason === 'navigate' &&
+        Boolean(options.lichessGame) &&
+        !currentLichessAnalysis?.judgment &&
+        Object.keys(options.lichessGame?.analysis ?? {}).length === 0;
+
       const shouldBackfillPrev =
         !options.previousEval &&
         lastMove !== null &&
         previousFen !== undefined &&
         !options.signal?.aborted &&
-        options.reason !== 'navigate' &&
         options.reason !== 'reset' &&
+        options.reason !== 'flip_board' &&
         options.reason !== 'load_session' &&
         options.reason !== 'load_lichess_game' &&
-        options.reason !== 'restore_game';
+        options.reason !== 'restore_game' &&
+        (options.reason !== 'navigate' || isBrowsingUnanalyzedLichessGame);
 
       if (shouldBackfillPrev) {
         const prevEval = await deps.stockfish.evaluateSafe(previousFen, {
@@ -484,6 +517,7 @@ export async function buildPositionBriefing(
           signal: options.signal,
         });
         if (prevEval) {
+          resolvedPreviousEval = prevEval;
           options.onStockfishEval?.(previousFen, prevEval);
           const quality = analyzeMoveQuality(
             stockfish.scoreCp,
@@ -527,6 +561,7 @@ export async function buildPositionBriefing(
     currentLichessAnalysis,
     isExploringSideLine: options.isExploringSideLine,
     sideLineBranchPly: options.sideLineBranchPly,
+    previousBestLine: resolvedPreviousEval?.bestMoves[0],
     isCheck: status.isCheck,
     isCheckmate: status.isCheckmate,
     isStalemate: status.isStalemate,

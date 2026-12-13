@@ -249,9 +249,9 @@ describe('positionBriefing', () => {
     expect(loadBriefing.summaryText).toContain('Anlass: Lichess-Partie geladen');
     expect(loadBriefing.summaryText).toContain('Nutzer spielte: Weiß');
     expect(loadBriefing.summaryText).toContain('Wendepunkte/Patzer in der Partie: 7. Sxe4?? (besser: Dd2)');
-    expect(loadBriefing.summaryText).toContain(
-      'Lichess-Analyse zu diesem Zug: ?? (Patzer). Besser wäre Dd2 gewesen. Bessere Variante: Dd2 Sbd7 0-0-0.',
-    );
+    expect(loadBriefing.summaryText).toContain('Lichess-Analyse zu diesem Zug: ?? (Patzer)');
+    expect(loadBriefing.summaryText).toContain('startBeforeLastMove: true');
+    expect(loadBriefing.summaryText).toContain('EN: Qd2 Nbd7 O-O-O');
 
     // Side-line Ausprobier-Modus suppresses current-ply original judgment and announces side-line
     const sideLineBriefing = await buildPositionBriefing(
@@ -271,5 +271,166 @@ describe('positionBriefing', () => {
     expect(sideLineBriefing.isExploringSideLine).toBe(true);
     expect(sideLineBriefing.currentLichessAnalysis).toBeUndefined();
     expect(sideLineBriefing.summaryText).toContain('Ausprobier-Modus (Abweichung ab Zug 7)');
+  });
+
+  it('R4 acceptance: every analyzed move recommendation from a Lichess game executes cleanly via demonstrate_line(startBeforeLastMove: true)', async () => {
+    const movesEn = [
+      'e4', 'e5', 'Nf3', 'd5', 'Nxe5', 'Bd6', 'd4', 'dxe4', 'Nc3', 'Nf6',
+      'Bg5', 'O-O', 'Nxe4', 'Bxe5', 'Bxf6', 'Bxf6',
+    ];
+    const lichessGame = {
+      id: '94acWBXe',
+      url: 'https://lichess.org/94acWBXe',
+      white: { name: 'RitterRunkel', rating: 1583 },
+      black: { name: 'Alexdem51', rating: 1590 },
+      winner: 'b' as const,
+      movesEn,
+      userColor: 'w' as const,
+      initialOrientation: 'white' as const,
+      analysis: {
+        4: {
+          ply: 4,
+          evalCp: 81,
+          bestUci: 'b8c6',
+          bestSanEn: 'Nc6',
+          bestSanDe: 'Sc6',
+          variationEn: ['Nc6', 'Bc4', 'Nf6'],
+          variationDe: ['Sc6', 'Lc4', 'Sf6'],
+          judgment: { name: 'Inaccuracy' as const, glyph: '?!' as const, comment: 'Nc6 was best.' },
+        },
+        13: {
+          ply: 13,
+          evalCp: -239,
+          bestUci: 'd1d2',
+          bestSanEn: 'Qd2',
+          bestSanDe: 'Dd2',
+          variationEn: ['Qd2', 'Nbd7', 'O-O-O'],
+          variationDe: ['Dd2', 'Sbd7', '0-0-0'],
+          judgment: { name: 'Blunder' as const, glyph: '??' as const, comment: 'Qd2 was best.' },
+        },
+        15: {
+          ply: 15,
+          evalCp: -588,
+          bestUci: 'd4e5',
+          bestSanEn: 'dxe5',
+          bestSanDe: 'dxe5',
+          variationEn: ['dxe5', 'Qxd1+', 'Rxd1', 'Nxe4'],
+          variationDe: ['dxe5', 'Dxd1+', 'Txd1', 'Sxe4'],
+          judgment: { name: 'Blunder' as const, glyph: '??' as const, comment: 'dxe5 was best.' },
+        },
+      },
+    };
+
+    const chess = new ChessService();
+    chess.loadMoves(movesEn, 1);
+
+    for (const [plyKey, analysis] of Object.entries(lichessGame.analysis)) {
+      const ply = Number(plyKey);
+      chess.jumpToPly(ply);
+
+      const briefing = await buildPositionBriefing(
+        { chess },
+        {
+          skillLevel: 'advanced',
+          reason: 'navigate',
+          boardOrientation: 'white',
+          lichessGame,
+          includeStockfish: false,
+          includeExplorer: false,
+        },
+      );
+
+      expect(briefing.summaryText).toContain('startBeforeLastMove: true');
+      expect(briefing.summaryText).toContain(`fromPly: ${ply - 1}`);
+      expect(briefing.summaryText).toContain(`EN: ${analysis.variationEn.join(' ')}`);
+
+      // Execute the exact briefing recommendation through ChessService.executeTool
+      const toolResult = chess.executeTool('demonstrate_line', {
+        moves: analysis.variationEn,
+        startBeforeLastMove: true,
+      });
+      expect(toolResult.ok).toBe(true);
+      expect(toolResult.demonstration?.moves).toEqual(analysis.variationEn);
+    }
+  });
+
+  it('R8 & R9: formats flip_board, includes turning points on session_start/reconnect, and backfills Stockfish when browsing unanalyzed Lichess games', async () => {
+    const chess = new ChessService();
+    chess.loadMoves(['f3', 'e5', 'g4'], 3);
+    const fenBefore = chess.getActiveFens()[2];
+    const fenAfter = chess.getFen();
+
+    const analyzedGame = {
+      id: '94acWBXe',
+      url: 'https://lichess.org/94acWBXe',
+      white: { name: 'RitterRunkel' },
+      black: { name: 'Alexdem51' },
+      movesEn: ['f3', 'e5', 'g4'],
+      initialOrientation: 'white' as const,
+      analysis: {
+        3: {
+          ply: 3,
+          bestSanEn: 'e4',
+          bestSanDe: 'e4',
+          judgment: { name: 'Blunder' as const, glyph: '??' as const, comment: 'e4 was best.' },
+        },
+      },
+    };
+
+    for (const reason of ['session_start', 'reconnect'] as const) {
+      const b = await buildPositionBriefing(
+        { chess },
+        { skillLevel: 'beginner', reason, lichessGame: analyzedGame, includeStockfish: false, includeExplorer: false },
+      );
+      expect(b.summaryText).toContain('Wendepunkte/Patzer in der Partie: 2. g4?? (besser: e4)');
+    }
+
+    const flipBriefing = await buildPositionBriefing(
+      { chess },
+      { skillLevel: 'beginner', reason: 'flip_board', boardOrientation: 'black', includeStockfish: false, includeExplorer: false },
+    );
+    expect(flipBriefing.summaryText).toContain('Anlass: Brett gedreht (Perspektive gewechselt)');
+    expect(flipBriefing.summaryText).toContain('Spieler-Perspektive: Schwarz (unten)');
+
+    // R9: Navigating through an UNANALYZED Lichess game backfills previousEval so local Stockfish flags blunders!
+    const unanalyzedGame = { ...analyzedGame, id: 'xqcwClmu', analysis: {} };
+    const mockStockfish = {
+      evaluateSafe: vi.fn(async (fen: string) => {
+        if (fen === fenAfter) {
+          return {
+            fen,
+            depth: 10,
+            scoreCp: null,
+            mate: -1,
+            bestMoves: [{ uci: 'd8h4', sanEn: 'Qh4#', sanDe: 'Dh4#', scoreCp: null, mate: -1 }],
+            isBlunder: false,
+          } satisfies StockfishEval;
+        }
+        if (fen === fenBefore) {
+          return {
+            fen,
+            depth: 8,
+            scoreCp: -50,
+            mate: null,
+            bestMoves: [{ uci: 'e2e4', sanEn: 'e4', sanDe: 'e4', scoreCp: -50, mate: null }],
+            isBlunder: false,
+          } satisfies StockfishEval;
+        }
+        return null;
+      }),
+    };
+
+    const navBriefing = await buildPositionBriefing(
+      { chess, stockfish: mockStockfish },
+      {
+        skillLevel: 'beginner',
+        reason: 'navigate',
+        lichessGame: unanalyzedGame,
+        includeExplorer: false,
+      },
+    );
+    expect(navBriefing.stockfish?.isBlunder).toBe(true);
+    expect(navBriefing.summaryText).toContain('PATZER-HINWEIS');
+    expect(navBriefing.summaryText).toContain('startBeforeLastMove: true');
   });
 });
