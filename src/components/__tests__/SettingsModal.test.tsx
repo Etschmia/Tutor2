@@ -115,6 +115,9 @@ describe('SettingsModal', () => {
       target: { value: 'LOW' },
     });
 
+    fireEvent.change(screen.getByLabelText(/Mein Lichess-Benutzername/i), {
+      target: { value: '  RitterRunkel  ' },
+    });
     fireEvent.change(screen.getByLabelText('Lichess Explorer Spielstärke'), {
       target: { value: 'masters' },
     });
@@ -134,6 +137,7 @@ describe('SettingsModal', () => {
       inactivityMinutes: 15,
       explorerRatings: 'masters',
       lichessToken: 'lip_abc123',
+      lichessUsername: 'RitterRunkel',
     });
     expect(onClose).toHaveBeenCalledTimes(1);
   });

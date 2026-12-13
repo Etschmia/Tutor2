@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
-import type { MoveRecord } from '../types';
+import type { LichessJudgmentGlyph, LichessJudgmentName, MoveRecord } from '../types';
+
+export interface MoveAnnotationBadge {
+  glyph: LichessJudgmentGlyph;
+  name: LichessJudgmentName;
+}
 
 export interface MoveListProps {
   /** Full list of played moves in the current game history */
@@ -8,6 +13,8 @@ export interface MoveListProps {
   currentPly: number;
   /** Called when the user clicks a half-move to jump to that position */
   onSelectPly: (ply: number) => void;
+  /** Optional per-ply Lichess judgment annotations (?! / ? / ??) */
+  moveAnnotations?: Record<number, MoveAnnotationBadge>;
 }
 
 interface MoveRow {
@@ -16,7 +23,33 @@ interface MoveRow {
   black?: MoveRecord;
 }
 
-export function MoveList({ moves, currentPly, onSelectPly }: MoveListProps) {
+const JUDGMENT_TITLES_DE: Record<LichessJudgmentName, string> = {
+  Inaccuracy: 'Ungenauigkeit',
+  Mistake: 'Fehler',
+  Blunder: 'Patzer',
+};
+
+const JUDGMENT_CLASSES: Record<LichessJudgmentName, { default: string; active: string }> = {
+  Inaccuracy: {
+    default: 'text-[#e8cb68]',
+    active: 'bg-[#262421]/30 text-[#fae38c]',
+  },
+  Mistake: {
+    default: 'text-[#f09a43]',
+    active: 'bg-[#262421]/30 text-[#ffc482]',
+  },
+  Blunder: {
+    default: 'text-[#f06e6e]',
+    active: 'bg-[#262421]/35 text-[#ffb4b4]',
+  },
+};
+
+export function MoveList({
+  moves,
+  currentPly,
+  onSelectPly,
+  moveAnnotations,
+}: MoveListProps) {
   const activeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const rows = useMemo<MoveRow[]>(() => {
@@ -45,6 +78,44 @@ export function MoveList({ moves, currentPly, onSelectPly }: MoveListProps) {
       node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }, [currentPly, moves.length]);
+
+  const renderMoveButton = (move: MoveRecord, colorLabel: 'Weiß' | 'Schwarz') => {
+    const isActive = move.ply === currentPly;
+    const annotation = moveAnnotations?.[move.ply];
+    const titleDe = annotation ? JUDGMENT_TITLES_DE[annotation.name] : undefined;
+    const badgeClass = annotation
+      ? isActive
+        ? JUDGMENT_CLASSES[annotation.name].active
+        : JUDGMENT_CLASSES[annotation.name].default
+      : '';
+
+    return (
+      <button
+        ref={isActive ? activeButtonRef : null}
+        type="button"
+        onClick={() => onSelectPly(move.ply)}
+        aria-current={isActive ? 'step' : undefined}
+        aria-label={`Zug ${move.moveNumber} ${colorLabel}: ${move.sanDe}${titleDe ? ` (${titleDe})` : ''}`}
+        title={titleDe}
+        className={`w-full inline-flex items-center justify-between gap-1 rounded px-2 py-1 text-left font-medium tabular-nums transition-colors cursor-pointer ${
+          isActive
+            ? 'bg-[#769656] text-[#ffffff] font-bold shadow-xs'
+            : 'text-[#e5e2dc] hover:bg-[#3a3733]'
+        }`}
+      >
+        <span className="truncate">{move.sanDe}</span>
+        {annotation ? (
+          <span
+            data-testid={`move-glyph-${move.ply}`}
+            title={titleDe}
+            className={`shrink-0 rounded px-1 text-[11px] font-bold leading-tight ${badgeClass}`}
+          >
+            {annotation.glyph}
+          </span>
+        ) : null}
+      </button>
+    );
+  };
 
   return (
     <section
@@ -82,42 +153,12 @@ export function MoveList({ moves, currentPly, onSelectPly }: MoveListProps) {
                 </span>
 
                 {row.white ? (
-                  <button
-                    ref={row.white.ply === currentPly ? activeButtonRef : null}
-                    type="button"
-                    onClick={() => onSelectPly(row.white!.ply)}
-                    aria-current={row.white.ply === currentPly ? 'step' : undefined}
-                    aria-label={`Zug ${row.moveNumber} Weiß: ${row.white.sanDe}`}
-                    className={`w-full rounded px-2 py-1 text-left font-medium tabular-nums transition-colors cursor-pointer ${
-                      row.white.ply === currentPly
-                        ? 'bg-[#769656] text-[#ffffff] font-bold shadow-xs'
-                        : 'text-[#e5e2dc] hover:bg-[#3a3733]'
-                    }`}
-                  >
-                    {row.white.sanDe}
-                  </button>
+                  renderMoveButton(row.white, 'Weiß')
                 ) : (
                   <span className="px-2 py-1 text-[#9e9b95]/50">…</span>
                 )}
 
-                {row.black ? (
-                  <button
-                    ref={row.black.ply === currentPly ? activeButtonRef : null}
-                    type="button"
-                    onClick={() => onSelectPly(row.black!.ply)}
-                    aria-current={row.black.ply === currentPly ? 'step' : undefined}
-                    aria-label={`Zug ${row.moveNumber} Schwarz: ${row.black.sanDe}`}
-                    className={`w-full rounded px-2 py-1 text-left font-medium tabular-nums transition-colors cursor-pointer ${
-                      row.black.ply === currentPly
-                        ? 'bg-[#769656] text-[#ffffff] font-bold shadow-xs'
-                        : 'text-[#e5e2dc] hover:bg-[#3a3733]'
-                    }`}
-                  >
-                    {row.black.sanDe}
-                  </button>
-                ) : (
-                  <span />
-                )}
+                {row.black ? renderMoveButton(row.black, 'Schwarz') : <span />}
               </li>
             ))}
           </ol>

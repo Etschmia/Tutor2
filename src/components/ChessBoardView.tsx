@@ -4,12 +4,24 @@ import { Chess } from 'chess.js';
 import type { Square } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import type { Arrow, ChessboardOptions, PieceDropHandlerArgs, SquareHandlerArgs } from 'react-chessboard';
-import { ChevronLeft, ChevronRight, Eye, RefreshCw, RotateCcw } from 'lucide-react';
+import {
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  FolderOpen,
+  GitBranch,
+  Globe,
+  RefreshCw,
+  RotateCcw,
+  Undo2,
+} from 'lucide-react';
 import type {
   BoardAnnotations,
   BoardOrientation,
   DemonstrateLineRequest,
   HighlightColor,
+  LoadedLichessGame,
   MoveRecord,
   OpeningInfo,
 } from '../types';
@@ -47,6 +59,16 @@ export interface ChessBoardViewProps {
   isCheck?: boolean;
   isCheckmate?: boolean;
   isStalemate?: boolean;
+  /** Saved sessions & Lichess import controls */
+  savedSessionsCount?: number;
+  onOpenSaveSession?: () => void;
+  onOpenLoadSession?: () => void;
+  onOpenLichessImport?: () => void;
+  /** Loaded Lichess game review & temporary side-line exploration state */
+  loadedLichessGame?: LoadedLichessGame | null;
+  isExploringSideLine?: boolean;
+  sideLineBranchPly?: number;
+  onRestoreOriginalGame?: () => void;
 }
 
 const HIGHLIGHT_STYLES: Record<HighlightColor, CSSProperties> = {
@@ -168,6 +190,14 @@ export function ChessBoardView({
   isCheck = false,
   isCheckmate = false,
   isStalemate = false,
+  savedSessionsCount = 0,
+  onOpenSaveSession,
+  onOpenLoadSession,
+  onOpenLichessImport,
+  loadedLichessGame = null,
+  isExploringSideLine = false,
+  sideLineBranchPly,
+  onRestoreOriginalGame,
 }: ChessBoardViewProps) {
   const [selection, setSelection] = useState<{ square: string; fen: string } | null>(null);
   const [preview, setPreview] = useState<PreviewState | null>(null);
@@ -507,18 +537,21 @@ export function ChessBoardView({
     : (demonstration?.moves ?? []);
 
   const boardColumnWidth = 'w-full max-w-[min(640px,calc(100vh-188px))]';
+  const branchMoveNumber = Math.floor(Math.max(0, sideLineBranchPly ?? 0) / 2) + 1;
+  const formatPlayer = (name: string, rating?: number) =>
+    rating ? `${name} (${rating})` : name;
 
   return (
     <section
       aria-label="Schachbrett"
       className="flex flex-col items-center justify-center w-full h-full min-h-0 gap-2"
     >
-      {/* Opening Header */}
-      <div className={`${boardColumnWidth} flex items-center justify-between gap-3 px-1`}>
-        <div className="flex items-center gap-2.5 min-w-0">
+      {/* Opening Header + Compact Session/Lichess Actions */}
+      <div className={`${boardColumnWidth} flex items-center justify-between gap-2 px-1`}>
+        <div className="flex items-center gap-2 min-w-0">
           <h1
             data-testid="opening-header"
-            className="text-lg sm:text-xl font-bold tracking-tight text-[#e5e2dc] truncate"
+            className="text-base sm:text-lg font-bold tracking-tight text-[#e5e2dc] truncate"
             title={openingTitle}
           >
             {openingTitle}
@@ -528,26 +561,61 @@ export function ChessBoardView({
               {opening.eco}
             </span>
           ) : null}
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
           {isCheckmate ? (
-            <span className="rounded-full bg-[#d64545]/20 border border-[#d64545]/60 px-2.5 py-0.5 text-xs font-bold text-[#f3a6a6]">
+            <span className="shrink-0 rounded-full bg-[#d64545]/20 border border-[#d64545]/60 px-2 py-0.5 text-xs font-bold text-[#f3a6a6]">
               Schachmatt
             </span>
           ) : isStalemate ? (
-            <span className="rounded-full bg-[#302e2b] border border-[#3d3a35] px-2.5 py-0.5 text-xs font-bold text-[#9e9b95]">
+            <span className="shrink-0 rounded-full bg-[#302e2b] border border-[#3d3a35] px-2 py-0.5 text-xs font-bold text-[#9e9b95]">
               Patt
             </span>
           ) : isCheck ? (
-            <span className="rounded-full bg-[#d4af37]/20 border border-[#d4af37]/60 px-2.5 py-0.5 text-xs font-bold text-[#e8cb68]">
+            <span className="shrink-0 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/60 px-2 py-0.5 text-xs font-bold text-[#e8cb68]">
               Schach
             </span>
           ) : null}
         </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenSaveSession ? (
+            <button
+              type="button"
+              onClick={onOpenSaveSession}
+              title="Aktuelle Sitzung speichern"
+              className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 py-1 text-xs font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
+            >
+              <Bookmark className="h-3.5 w-3.5 text-[#769656]" aria-hidden="true" />
+              <span>Speichern</span>
+            </button>
+          ) : null}
+
+          {onOpenLoadSession && savedSessionsCount > 0 ? (
+            <button
+              type="button"
+              onClick={onOpenLoadSession}
+              title="Gespeicherte Sitzung laden"
+              className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 py-1 text-xs font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
+            >
+              <FolderOpen className="h-3.5 w-3.5 text-[#d4af37]" aria-hidden="true" />
+              <span>Laden</span>
+            </button>
+          ) : null}
+
+          {onOpenLichessImport ? (
+            <button
+              type="button"
+              onClick={onOpenLichessImport}
+              title="Lichess-Partie per URL laden"
+              className="inline-flex items-center gap-1 rounded-md border border-[#3d3a35] bg-[#302e2b] px-2 py-1 text-xs font-medium text-[#e5e2dc] transition-colors hover:bg-[#3a3733] hover:border-[#4e4a44] cursor-pointer"
+            >
+              <Globe className="h-3.5 w-3.5 text-[#9e9b95]" aria-hidden="true" />
+              <span>Lichess</span>
+            </button>
+          ) : null}
+        </div>
       </div>
 
-      {/* Permanently Reserved Slim Preview Status Strip (zero layout jump, never covers board pieces) */}
+      {/* Permanently Reserved Slim Status Strip (Preview / Ausprobier-Modus / Lichess Players – zero layout jump, never covers board) */}
       <div
         data-testid="preview-status-strip"
         className={`${boardColumnWidth} h-9 flex items-center`}
@@ -586,6 +654,62 @@ export function ChessBoardView({
                 })}
               </div>
             ) : null}
+          </div>
+        ) : loadedLichessGame && isExploringSideLine ? (
+          <div
+            data-testid="sideline-status-bar"
+            className="w-full h-full flex items-center justify-between gap-2 rounded-lg border border-[#d4af37]/65 bg-[#d4af37]/12 px-3 text-xs text-[#e8cb68] overflow-hidden"
+          >
+            <div className="flex items-center gap-1.5 min-w-0 truncate">
+              <GitBranch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="font-bold truncate">
+                Ausprobier-Modus (Abweichung ab Zug {branchMoveNumber})
+              </span>
+            </div>
+
+            {onRestoreOriginalGame ? (
+              <button
+                type="button"
+                onClick={onRestoreOriginalGame}
+                className="shrink-0 inline-flex items-center gap-1 rounded bg-[#d4af37] px-2.5 py-1 text-[11px] font-bold text-[#262421] transition-colors hover:bg-[#e5c24f] cursor-pointer"
+              >
+                <Undo2 className="h-3 w-3" aria-hidden="true" />
+                <span>Originalpartie wiederherstellen</span>
+              </button>
+            ) : null}
+          </div>
+        ) : loadedLichessGame ? (
+          <div
+            data-testid="lichess-players-bar"
+            className="w-full h-full flex items-center justify-between gap-2 rounded-lg border border-[#3d3a35] bg-[#2b2926] px-3 text-xs text-[#c9c5be] overflow-hidden"
+          >
+            <div className="flex items-center gap-1.5 min-w-0 truncate">
+              <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#f0d9b5]" aria-hidden="true" />
+              <span className="font-medium text-[#e5e2dc] truncate">
+                {formatPlayer(loadedLichessGame.white.name, loadedLichessGame.white.rating)}
+              </span>
+              <span className="text-[#9e9b95] shrink-0">vs.</span>
+              <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#3d3a35] border border-[#9e9b95]" aria-hidden="true" />
+              <span className="font-medium text-[#e5e2dc] truncate">
+                {formatPlayer(loadedLichessGame.black.name, loadedLichessGame.black.rating)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {loadedLichessGame.userColor ? (
+                <span className="rounded bg-[#769656]/20 border border-[#769656]/50 px-1.5 py-0.5 text-[11px] font-bold text-[#c6dfa9]">
+                  Du: {loadedLichessGame.userColor === 'w' ? 'Weiß' : 'Schwarz'}
+                </span>
+              ) : null}
+              <a
+                href={loadedLichessGame.url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[11px] text-[#9e9b95] hover:text-[#e5e2dc] underline underline-offset-2"
+              >
+                Lichess
+              </a>
+            </div>
           </div>
         ) : null}
       </div>

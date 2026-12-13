@@ -124,6 +124,7 @@ export function SettingsModal({
       thinkingLevel: draft.thinkingLevel === 'LOW' ? 'LOW' : 'MINIMAL',
       inactivityMinutes: cleanedMinutes,
       lichessToken: draft.lichessToken.trim(),
+      lichessUsername: draft.lichessUsername.trim(),
     });
     onClose();
   };
@@ -414,8 +415,37 @@ export function SettingsModal({
               </div>
             </div>
 
-            {/* Optional Lichess Opening Explorer */}
+            {/* Optional Lichess Opening Explorer & Username */}
             <div className="space-y-3 pt-1 border-t border-[#3d3a35]/70">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="settings-lichess-username"
+                  className="block text-sm font-bold text-[#e5e2dc]"
+                >
+                  Mein Lichess-Benutzername{' '}
+                  <span className="font-normal text-[#9e9b95]">(optional)</span>
+                </label>
+                <input
+                  id="settings-lichess-username"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="z. B. RitterRunkel"
+                  value={draft.lichessUsername}
+                  onChange={(event) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      lichessUsername: event.target.value,
+                    }))
+                  }
+                  className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm text-[#e5e2dc] placeholder:text-[#9e9b95]/60 focus:border-[#769656] focus:outline-none"
+                />
+                <p className="text-[11px] text-[#9e9b95]">
+                  Richtet geladene Lichess-Partien automatisch auf deine Farbe aus und
+                  informiert den Tutor.
+                </p>
+              </div>
+
               <div className="space-y-1.5">
                 <label
                   htmlFor="settings-explorer-ratings"

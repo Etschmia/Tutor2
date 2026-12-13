@@ -105,4 +105,26 @@ describe('MoveList', () => {
     rerender(<MoveList moves={SAMPLE_MOVES} currentPly={2} onSelectPly={onSelectPly} />);
     expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
   });
+
+  it('renders Lichess judgment glyphs (?!, ?, ??) with German tooltips', () => {
+    render(
+      <MoveList
+        moves={SAMPLE_MOVES}
+        currentPly={4}
+        onSelectPly={vi.fn()}
+        moveAnnotations={{
+          2: { glyph: '?!', name: 'Inaccuracy' },
+          3: { glyph: '?', name: 'Mistake' },
+          4: { glyph: '??', name: 'Blunder' },
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('move-glyph-2')).toHaveTextContent('?!');
+    expect(screen.getByTestId('move-glyph-2')).toHaveAttribute('title', 'Ungenauigkeit');
+    expect(screen.getByTestId('move-glyph-3')).toHaveTextContent('?');
+    expect(screen.getByTestId('move-glyph-3')).toHaveAttribute('title', 'Fehler');
+    expect(screen.getByTestId('move-glyph-4')).toHaveTextContent('??');
+    expect(screen.getByTestId('move-glyph-4')).toHaveAttribute('title', 'Patzer');
+  });
 });

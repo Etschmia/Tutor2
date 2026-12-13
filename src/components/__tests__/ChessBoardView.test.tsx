@@ -385,4 +385,89 @@ describe('ChessBoardView', () => {
     expect(onDemoEnd).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('mock-chessboard')).toHaveAttribute('data-fen', START_FEN);
   });
+
+  it('hides Laden button when 0 saved sessions, shows players bar and Ausprobier-Modus restore button for Lichess games', () => {
+    const onOpenSave = vi.fn();
+    const onOpenLoad = vi.fn();
+    const onOpenLichess = vi.fn();
+    const onRestore = vi.fn();
+
+    const lichessGame = {
+      id: '94acWBXe',
+      url: 'https://lichess.org/94acWBXe',
+      white: { name: 'RitterRunkel', rating: 1520 },
+      black: { name: 'Alexdem51', rating: 1540 },
+      movesEn: ['e4', 'e5'],
+      analysis: {},
+      userColor: 'w' as const,
+      initialOrientation: 'white' as const,
+    };
+
+    const { rerender } = render(
+      <ChessBoardView
+        fen={AFTER_E4_FEN}
+        orientation="white"
+        opening={null}
+        annotations={emptyAnnotations}
+        onMove={vi.fn(() => true)}
+        onReset={vi.fn()}
+        onBack={vi.fn()}
+        onForward={vi.fn()}
+        onFlipOrientation={vi.fn()}
+        canGoBack={true}
+        canGoForward={false}
+        savedSessionsCount={0}
+        onOpenSaveSession={onOpenSave}
+        onOpenLoadSession={onOpenLoad}
+        onOpenLichessImport={onOpenLichess}
+        loadedLichessGame={lichessGame}
+        isExploringSideLine={false}
+        onRestoreOriginalGame={onRestore}
+      />,
+    );
+
+    // Laden button must be hidden when 0 sessions are saved
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Laden' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lichess' })).toBeInTheDocument();
+
+    // Players bar shown in reserved strip outside board
+    const playersBar = screen.getByTestId('lichess-players-bar');
+    expect(playersBar).toHaveTextContent('RitterRunkel (1520)');
+    expect(playersBar).toHaveTextContent('Alexdem51 (1540)');
+    expect(playersBar).toHaveTextContent('Du: Weiß');
+
+    // Now with savedSessionsCount > 0 and active Ausprobier-Modus
+    rerender(
+      <ChessBoardView
+        fen={AFTER_E4_FEN}
+        orientation="white"
+        opening={null}
+        annotations={emptyAnnotations}
+        onMove={vi.fn(() => true)}
+        onReset={vi.fn()}
+        onBack={vi.fn()}
+        onForward={vi.fn()}
+        onFlipOrientation={vi.fn()}
+        canGoBack={true}
+        canGoForward={false}
+        savedSessionsCount={2}
+        onOpenSaveSession={onOpenSave}
+        onOpenLoadSession={onOpenLoad}
+        onOpenLichessImport={onOpenLichess}
+        loadedLichessGame={lichessGame}
+        isExploringSideLine={true}
+        sideLineBranchPly={6}
+        onRestoreOriginalGame={onRestore}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Laden' }));
+    expect(onOpenLoad).toHaveBeenCalledTimes(1);
+
+    const sideLineBar = screen.getByTestId('sideline-status-bar');
+    expect(sideLineBar).toHaveTextContent('Ausprobier-Modus (Abweichung ab Zug 4)');
+    fireEvent.click(screen.getByRole('button', { name: /Originalpartie wiederherstellen/i }));
+    expect(onRestore).toHaveBeenCalledTimes(1);
+  });
 });
