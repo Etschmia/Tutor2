@@ -1,0 +1,3070 @@
+[Event "Philadelphia"]
+[Date "1995.??.??"]
+[White "Lang"]
+[Black "Multhopp, H."]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Lang - Multhopp, H."]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/XW4sJgee"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 Nf6 5. Nc3 O-O 6. e4 Re8 7. d3 Ng4 8. Be2 Nxh2 9. Nxh2 Bg3+ 10. Kf1 Qd4 { 0-1 White resigns. } 0-1
+
+
+[Event "Internet"]
+[Date "1997.??.??"]
+[White "Evans, K."]
+[Black "Nagley"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Evans, K. - Nagley"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/m37bHsOk"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 Nf6 5. d4 Ne4 6. c4 O-O 7. e3 Re8 8. Qc2 Bg4 9. h3 Qh4+ 10. Nxh4 Bg3+ 11. Qf2 Bxf2# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Paris"]
+[Date "1972.??.??"]
+[White "Guischard"]
+[Black "Gedult"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Guischard - Gedult"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/0CCk8Bum"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 Nf6 5. d4 Ng4 6. Nc3 Bxh2 7. Bg5 Bg3+ 8. Kd2 f6 9. Bh4 Nf2 10. Qc1 Nxh1 { 0-1 White resigns. } 0-1
+
+
+[Event "Hungary"]
+[Date "1994.??.??"]
+[White "Vargyas"]
+[Black "Vegvari"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Vargyas - Vegvari"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/OsAjQjUP"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 Bg4 5. e3 Qf6 6. Nc3 Ne7 7. Ne4 Bxf3 8. Nxf6+ gxf6 9. Qxf3 { 1-0 Black resigns. } 1-0
+
+
+[Event "Germany"]
+[Date "1950.??.??"]
+[White "Linder"]
+[Black "Joppen"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit, Lasker Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Linder - Joppen"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/hqAK4tQf"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 g5 5. c3 g4 6. Qa4+ Nc6 7. Nd4 Qh4+ 8. Kd1 g3 9. b4 Qxh2 10. Rxh2 gxh2 { 0-1 White resigns. } 0-1
+
+
+[Event "Hastings"]
+[Date "1892.??.??"]
+[White "Bird"]
+[Black "Gunsberg"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit, Lasker Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Bird - Gunsberg"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/SFfy7Rw4"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 g5 5. c3 g4 6. Qa4+ Nc6 7. Nd4 Qh4+ 8. Kd1 g3 9. b3 Qxh2 10. Rxh2 gxh2 { 0-1 White resigns. } 0-1
+
+
+[Event "Scotland"]
+[Date "1980.??.??"]
+[White "MacBrayne"]
+[Black "Crichton"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit, Lasker Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "MacBrayne - Crichton"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/J68AnhYo"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 g5 5. d4 g4 6. Ng5 c5 7. h3 Bg3+ 8. Kd2 Qxd4# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Ohio"]
+[Date "1971.??.??"]
+[White "Gliksteen"]
+[Black "Lawrence"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit, Lasker Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Gliksteen - Lawrence"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/sNpZstF2"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 g5 5. e4 g4 6. Nd4 Qh4+ 7. Ke2 g3 8. d3 Qxh2 9. Rxh2 gxh2 { 0-1 White resigns. } 0-1
+
+
+[Event "USSR"]
+[Date "1969.??.??"]
+[White "Natapov"]
+[Black "Radobarin"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit, Lasker Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Natapov - Radobarin"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/5uDhQDqJ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 g5 5. e4 g4 6. Ng1 Qh4+ 7. Ke2 g3 8. Nc3 Qxh2 9. Rxh2 gxh2 { 0-1 White resigns. } 0-1
+
+
+[Event "Paris"]
+[Date "1973.??.??"]
+[White "Rossetti"]
+[Black "Gedult"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit, Lasker Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Rossetti - Gedult"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/XMVuodSi"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 g5 5. h3 Bg3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "North Carlina"]
+[Date "1975.??.??"]
+[White "Warren, R."]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Warren, R. - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/zCHFF3gB"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 h5 5. g3 h4 6. Nxh4 Rxh4 7. gxh4 Qxh4# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Lvov"]
+[Date "1934.??.??"]
+[White "Lowenthal"]
+[Black "Wendeker"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Lowenthal - Wendeker"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/WuhzX42j"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 Nh6 5. e4 Ng4 6. Qe2 O-O 7. Nc3 f5 8. d3 fxe4 9. dxe4 Nxh2 10. Nxh2 Bg3+ { 0-1 White resigns. } 0-1
+
+
+[Event "France"]
+[Date "1802.??.??"]
+[White "NN"]
+[Black "Du Mont"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "NN - Du Mont"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/xoKMDHK3"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. g3 Qg5 5. Nf3 Qxg3+ 6. hxg3 Bxg3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Italy"]
+[Date "1620.??.??"]
+[White "Greco"]
+[Black "NN"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Greco - NN"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/7XtNWgY2"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 Qh4+ 3. g3 Qe4 4. Nf3 Nc6 5. Nc3 Qf5 6. e4 Qe6 7. d4 Qe7 8. Bg5 Qb4 9. a3 Qxb2 10. Na4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Southsea"]
+[Date "1949.??.??"]
+[White "Ursell"]
+[Black "O'Hanlon"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening: Philidor Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Bishop’s Opening (1.e4 e5 2.Bc4)  | Ursell - O'Hanlon"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/bYU3InLV"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Bc5 3. c3 Nf6 4. d4 exd4 5. e5 d5 6. exf6 dxc4 7. Qh5 Bf8 8. Qe5+ Be6 9. fxg7 { 1-0 Black resigns. } 1-0
+
+
+[Event "Rotterdam"]
+[Date "1930.??.??"]
+[White "Oskam"]
+[Black "Grosjean"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening: McDonnell Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Oskam - Grosjean"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/46R3YLmF"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Bc5 3. b4 Bb6 4. Nc3 Nf6 5. Nf3 Nxe4 6. Bxf7+ Kxf7 7. Nxe5+ Ke6 8. Nxe4 Kxe5 9. Bb2+ Kxe4 10. Qf3# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "North Carolina"]
+[Date "1977.??.??"]
+[White "Wall, Bill"]
+[Black "Stroud, D."]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening: Boi Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Wall, Bill - Stroud, D."]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/fKijA0Ix"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Bc5 3. d3 Nc6 4. Nh3 Qh4 5. Bg5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Los Angeles"]
+[Date "1952.??.??"]
+[White "Meyer"]
+[Black "Newcomb"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening: Boi Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Meyer - Newcomb"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/2brlZy98"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Bc5 3. Qh5 g6 4. Qxe5+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Italy"]
+[Date "1620.??.??"]
+[White "NN"]
+[Black "Greco"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening: Boi Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "NN - Greco"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/8QF8OFzQ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Bc5 3. Qh5 Qe7 4. Nc3 c6 5. Nf3 Nf6 6. Qxe5 Bxf2+ 7. Kxf2 Ng4+ { 0-1 White resigns. } 0-1
+
+
+[Event "Netherlands"]
+[Date "1983.??.??"]
+[White "Langeweg"]
+[Black "Ten"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Langeweg - Ten"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/809XbhFg"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Nc6 3. d3 Na5 4. Bxf7+ Kxf7 5. Qh5+ g6 6. Qxe5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Europe"]
+[Date "1995.??.??"]
+[White "Boros"]
+[Black "Saller"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Boros - Saller"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/6pDokLuS"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Nc6 3. d3 Na5 4. Bxf7+ Kxf7 5. Qh5+ Ke6 6. Qf5+ Kd6 7. d4 Qf6 8. dxe5+ Qxe5 9. Bf4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Yarray"]
+[Black "Wall"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Yarray - Wall"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/E7k9TPnR"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qf3 Nf6 4. Bd5 Nd4 5. Qc3 c6 6. Bc4 Nxe4 7. Qd3 d5 8. f3 Qh4+ 9. g3 Nxg3 { 0-1 White resigns. } 0-1
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "AsphaltBoy"]
+[Black "Wall"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "AsphaltBoy - Wall"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/gtBtaU6o"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qg4 d5 { 0-1 White resigns. } 0-1
+
+
+[Event "USA"]
+[Date "1993.??.??"]
+[White "Brady"]
+[Black "NN"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Brady - NN"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/HEVDgdY0"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qh5 d6 4. Qxf7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Internet"]
+[Date "1997.??.??"]
+[White "Wall, Bill"]
+[Black "Webcrawler"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C23"]
+[Opening "Bishop's Opening: Philidor Counterattack"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Wall, Bill - Webcrawler"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/Dd5MYo5u"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 c6 3. Nf3 d5 4. exd5 Bg4 5. Qe2 Bxf3 6. Qxf3 b5 7. dxc6 bxc4 8. c7 e4 9. Qxe4+ Qe7 10. c8=Q# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Europe"]
+[Date "1992.??.??"]
+[White "Tammela"]
+[Black "Kiltti"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C24"]
+[Opening "Bishop's Opening: Berlin Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Tammela - Kiltti"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/bW2RQpbs"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Nf6 3. d3 c6 4. Nf3 d5 5. Bb3 dxe4 6. Nxe5 Qa5+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1997.??.??"]
+[White "Malaschitz"]
+[Black "Aouriri"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C24"]
+[Opening "Bishop's Opening: Berlin Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Malaschitz - Aouriri"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/6EvQKv6t"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Nf6 3. d3 d5 4. exd5 Nxd5 5. Nf3 Nc6 6. O-O Be7 7. Re1 Bf6 8. Bb5 Bg4 9. Nxe5 Bxd1 10. Nxc6+ Kf8 11. Nxd8 { 1-0 Black resigns. } 1-0
+
+
+[Event "Czechoslovakia"]
+[Date "1993.??.??"]
+[White "Hejny"]
+[Black "Jerabek"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C24"]
+[Opening "Bishop's Opening: Ponziani Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Hejny - Jerabek"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/BiFwBljl"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Nf6 3. d4 exd4 4. e5 d5 5. exd6 Bxd6 6. Qxd4 Bb4+ { 0-1 White resigns. } 0-1
+
+
+[Event "Germany"]
+[Date "1992.??.??"]
+[White "Linke"]
+[Black "Huber"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C24"]
+[Opening "Bishop's Opening: Ponziani Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Linke - Huber"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/rIGBUclo"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Bc4 Nf6 3. d4 Nxe4 4. dxe5 d6 5. Qd5 Be6 6. Qxb7 Bxc4 7. Qxa8 dxe5 8. Qxe4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Snitch"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Blackmar-Diemer 1.d4 d5 2.e4 dxe4 or 1.d4 Nf6 2.Nc3 d5 3.e4 |Wall, Bill - Snitch"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/gKa593L1"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 Nf6 3. e5 Ne4 4. f3 { 1-0 Black resigns. } 1-0
+
+
+[Event "France"]
+[Date "1973.??.??"]
+[White "Gedult"]
+[Black "Deverrier"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit: Reversed Albin Countergambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Gedult - Deverrier"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/bDqNaoJz"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 c5 4. Bc4 Qxd4 5. Nd5 Qxc4 6. Nc7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Los Angeles"]
+[Date "1969.??.??"]
+[White "Wall, Bill"]
+[Black "Robison"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B00"]
+[Opening "Nimzowitsch Defense: Scandinavian Variation, Bogoljubow Variation, Nimzowitsch Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Wall, Bill - Robison"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/51i1BI8Z"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nc6 4. d5 Ne5 5. Qd4 Ng6 6. Bb5+ c6 7. dxc6 Qxd4 8. cxb7+ Kd8 9. bxa8=Q { 1-0 Black resigns. } 1-0
+
+
+[Event "Corr."]
+[Date "1988.??.??"]
+[White "Plath"]
+[Black "Pohl"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit: Lemberger Countergambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Plath - Pohl"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/xU90Jy94"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 e5 4. Qe2 Qxd4 5. Qxe4 Bb4 6. Bd2 Bxc3 { 0-1 White resigns. } 0-1
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "DieHappy"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit: Netherlands Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Wall, Bill - DieHappy"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/lg1iDdlp"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 f5 4. f3 Nc6 5. Bb5 exf3 6. Nxf3 Nh6 7. Bxh6 gxh6 8. Ne5 a6 9. Qh5# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Paris"]
+[Date "1971.??.??"]
+[White "Gedult"]
+[Black "Zweigberg"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Declined: Brombacher Countergambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Gedult - Zweigberg"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/9dg7qDCz"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 c5 5. Bf4 cxd4 6. Nb5 Nd5 7. Bxb8 Ne3 8. Nc7+ Qxc7 9. Bxc7 Nxd1 10. Rxd1 { 1-0 Black resigns. } 1-0
+
+
+[Event "Postal"]
+[Date "1980.??.??"]
+[White "Stapelfeld"]
+[Black "Stock"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ziegler Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Stapelfeld - Stock"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/fppyzQnT"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 c6 6. Bc4 Nbd7 7. Ng5 Nd5 8. Nxd5 cxd5 9. Nxf7 Kxf7 10. Qh5+ g6 11. Qxd5+ e6 12. Qxe6+ Kg7 13. Qf7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Corr."]
+[Date "1986.??.??"]
+[White "Leisebein"]
+[Black "Burk, V."]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Gunderam Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Leisebein - Burk, V."]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/dZYG9fTw"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bf5 6. Ne5 h5 7. Qf3 Qc8 8. Bc4 e6 9. Bg5 Ng4 10. Qxf5 exf5 11. Bxf7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Scal"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Teichmann Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Wall, Bill - Scal"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/Dr2oJgr9"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 Bg4 6. Bf4 Bxf3 7. Qxf3 Qxd4 8. Qxb7 Qxf4 9. Qc8# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Corr."]
+[Date "1983.??.??"]
+[White "Purser, T."]
+[Black "Weinberg"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Bogoljubow Defense, Mad Dog Attack"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Purser, T. - Weinberg"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/hoGddlhC"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Nxf3 g6 6. Bc4 Bg7 7. h4 Nbd7 8. Bxf7+ Kxf7 9. Ng5+ Ke8 10. Ne6 { 1-0 Black resigns. } 1-0
+
+
+[Event "Corr."]
+[Date "1968.??.??"]
+[White "De Vore"]
+[Black "Silman"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ryder Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "De Vore - Silman"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/XCQbSCND"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Nc6 6. Bb5 Qxd4 7. Bxc6+ bxc6 8. Qxc6+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Van Eijk"]
+[Black "Carvalho"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ryder Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Van Eijk - Carvalho"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/2BwHNcTO"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Qxd4 6. Be3 Qb4 7. O-O-O e5 8. Nb5 Na6 9. a3 Qe4 10. Qf2 Ng4 11. Bg5 f6 { 0-1 White resigns. } 0-1
+
+
+[Event "Mountain View, CA"]
+[Date "1987.??.??"]
+[White "Wall, Bill"]
+[Black "Millimaci, S."]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ryder Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Wall, Bill - Millimaci, S."]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/WyonU8Jo"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Qxd4 6. Be3 Qb4 7. O-O-O e5 8. Nb5 Na6 9. Bg5 e4 10. Bxf6 exf3 11. Rd8# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Frankfurt"]
+[Date "1991.??.??"]
+[White "Ewald"]
+[Black "Pfaus"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ryder Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Ewald - Pfaus"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/44nOnAgR"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Qxd4 6. Be3 Qb4 7. O-O-O Bg4 8. Nb5 Qa5 9. Qxb7 Bxd1 10. Qc8# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Thailand"]
+[Date "1974.??.??"]
+[White "Wall, Bill"]
+[Black "Corrie"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ryder Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Wall, Bill - Corrie"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/QOVX8ge4"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Qxd4 6. Be3 Qb4 7. O-O-O Bg4 8. Nb5 Na6 9. Qxb7 Rc8 10. Nxc7+ { 1-0 Black resigns. } 1-0
+
+
+[Event "New Jersey"]
+[Date "1992.??.??"]
+[White "Kennedy"]
+[Black "Goldberg"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ryder Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Kennedy - Goldberg"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/1woxZrp9"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Qxd4 6. Be3 Qb4 7. O-O-O Bg4 8. Nb5 Nfd7 9. Qxb7 { 1-0 Black resigns. } 1-0
+
+
+[Event "Germany"]
+[Date "1948.??.??"]
+[White "Bartsch"]
+[Black "Jennen"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ryder Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Bartsch - Jennen"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/aRQobRpJ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Qxd4 6. Be3 Qb4 7. O-O-O Bg4 8. Nb5 e5 9. Nxc7+ Ke7 10. Qxb7 Qxb7 11. Bc5# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Baden"]
+[Date "1956.??.??"]
+[White "Baitsch"]
+[Black "Pahlke"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ryder Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Baitsch - Pahlke"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/PEupTAlR"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Qxd4 6. Be3 Qe5 7. O-O-O Bg4 8. Qxb7 Qxe3+ 9. Kb1 Bxd1 10. Qc8# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Eindhoven"]
+[Date "1987.??.??"]
+[White "Welling"]
+[Black "Scheeren"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "D00"]
+[Opening "Blackmar-Diemer Gambit Accepted: Ryder Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Welling - Scheeren"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/H5D1jABu"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Qxd4 6. Be3 Qg4 7. Qf2 Qb4 8. O-O-O Nc6 9. Nb5 Qa5 10. Qe1 { 1-0 Black resigns. } 1-0
+
+
+[Event "Sharjah"]
+[Date "1985.??.??"]
+[White "Gueye"]
+[Black "Tonci"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A51"]
+[Opening "Indian Defense: Budapest Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Budapest Defense (1.d4 Nf6 2.c4 e5)  | Gueye - Tonci"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/0VRNwQ7Z"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. d5 Bb4+ 4. Nc3 d6 5. Qa4+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Philadelphia"]
+[Date "1936.??.??"]
+[White "Arnold"]
+[Black "Hanauer"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A51"]
+[Opening "Indian Defense: Budapest Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Arnold - Hanauer"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/1V9STFKj"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. d5 Bc5 4. Bg5 Ne4 5. Bxd8 Bxf2# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Germany"]
+[Date "1993.??.??"]
+[White "Wacker"]
+[Black "Klein"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A51"]
+[Opening "Indian Defense: Budapest Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Wacker - Klein"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/mw2LJTSe"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. d5 Bc5 4. Bg5 Ne4 5. Be3 Bxe3 6. fxe3 Qh4+ 7. g3 Nxg3 8. Nf3 Qh6 { 0-1 White resigns. } 0-1
+
+
+[Event "Corr."]
+[Date "1930.??.??"]
+[White "Warren"]
+[Black "Selman"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A51"]
+[Opening "Indian Defense: Budapest Defense, Fajarowicz Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Warren - Selman"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/foKJ4AHo"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ne4 4. a3 d6 5. exd6 Bxd6 6. g3 Nxf2 7. Kxf2 Bxg3+ { 0-1 White resigns. } 0-1
+
+
+[Event "Leipzig"]
+[Date "1960.??.??"]
+[White "Lagha"]
+[Black "Contedini"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A51"]
+[Opening "Indian Defense: Budapest Defense, Fajarowicz-Steiner Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Lagha - Contedini"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/HVECmJiV"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ne4 4. Qc2 Bb4+ 5. Nd2 d5 6. exd6 Bf5 7. Qa4+ Nc6 8. a3 Nc5 9. dxc7 Qe7 10. Qd1 Nd3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Paris"]
+[Date "1971.??.??"]
+[White "Bloemen"]
+[Black "Gedult"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A51"]
+[Opening "Indian Defense: Budapest Defense, Fajarowicz-Steiner Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Bloemen - Gedult"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/RJDeNGCJ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ne4 4. Qc2 d5 5. cxd5 Qxd5 6. Qxc7 Bb4+ 7. Nd2 Nxd2 8. Qxc8+ Ke7 9. Qc7+ Ke6 { 0-1 White resigns. } 0-1
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Rabott"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A51"]
+[Opening "Indian Defense: Budapest Defense, Fajarowicz Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Rabott - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/MNfDSV8n"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ne4 4. f3 Bb4+ 5. Bd2 Qh4+ 6. g3 Nxg3 7. Bxb4 Ne4# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "USSR"]
+[Date "1988.??.??"]
+[White "Fomin"]
+[Black "Fedossov"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Fomin - Fedossov"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/Nbv6R3CB"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Nc3 d6 5. exd6 Bxd6 6. h3 Nxf2 7. Kxf2 Qh4+ 8. Kf3 Qg3+ 9. Ke4 Bf5+ 10. Kxf5 Qg6# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Vienna"]
+[Date "1920.??.??"]
+[White "Takasz"]
+[Black "Krejcik"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Takasz - Krejcik"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/lFQKpNVD"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Qd4 d6 5. exd6 Bxd6 6. Qxg7 Be5 { 0-1 White resigns. } 0-1
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Rajacajn"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Rajacajn - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/t0xq5MmX"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Qd4 d6 5. exd6 Bxd6 6. c5 Nc6 7. Qd1 Nxf2 8. Kxf2 Bg3+ 9. hxg3 Qxd1 { 0-1 White resigns. } 0-1
+
+
+[Event "London"]
+[Date "1944.??.??"]
+[White "Zak"]
+[Black "Mieses"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense, Adler Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Zak - Mieses"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/sgXIecsb"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Nf3 Bc5 5. e4 Nc6 6. Bg5 Bxf2+ 7. Ke2 Nd4+ 8. Qxd4 Bxd4 9. Bxd8 Bxb2 { 0-1 White resigns. } 0-1
+
+
+[Event "Fremont, CA"]
+[Date "1991.??.??"]
+[White "Heuston, G."]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense, Adler Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Heuston, G. - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/wiqaeMyH"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Nf3 Nc6 5. Bf4 Bb4+ 6. Nc3 Qe7 7. g3 Ncxe5 8. Ng5 h6 9. Ne4 f5 10. Nd2 Nd3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Condord, CA"]
+[Date "1986.??.??"]
+[White "Detellis, P."]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense, Adler Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Detellis, P. - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/QLFYttsa"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Nf3 Nc6 5. Bf4 Bb4+ 6. Nbd2 Qe7 7. a3 Ngxe5 8. axb4 Nd3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Thailand"]
+[Date "1973.??.??"]
+[White "Preston"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense, Adler Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Preston - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/kifXvO0U"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Nf3 d6 5. exd6 Bxd6 6. h3 Nxf2 7. Kxf2 Bg3+ 8. Kxg3 Qxd1 { 0-1 White resigns. } 0-1
+
+
+[Event "India"]
+[Date "1991.??.??"]
+[White "Subbramman"]
+[Black "Munteanu"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense, Rubinstein Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Subbramman - Munteanu"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/0KRSmRka"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Bf4 Nc6 5. Nf3 Bb4+ 6. Nbd2 Qe7 7. a3 Ncxe5 8. axb4 Nd3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Paris"]
+[Date "1970.??.??"]
+[White "Flament"]
+[Black "Gedult"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense, Rubinstein Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-2"]
+[ChapterName "Flament - Gedult"]
+[ChapterURL "https://lichess.org/study/jI0ntZiC/BArUGwYA"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Bf4 Nc6 5. Nf3 Bb4+ 6. Nbd2 Qe7 7. h3 Ngxe5 8. Nxe5 Nxe5 9. a3 Nd3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Corr."]
+[Date "1900.??.??"]
+[White "Manko"]
+[Black "Jankowitz"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C20"]
+[Opening "King's Pawn Game: Alapin Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Alapin’s Opening (1.e4 e5 2.Ne2) | Manko - Jankowitz"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/3qJGIAJA"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Ne2 Bc5 3. f4 Qf6 4. c3 Nc6 5. g3 Nh6 6. Bg2 Ng4 7. Rf1 (7. d4) 7... Nxh2 8. fxe5 (8. Rh1) 8... Qxf1+ 9. Bxf1 Nf3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Internet"]
+[Date "1997.??.??"]
+[White "Wall, Bill"]
+[Black "Nimoy"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C20"]
+[Opening "King's Pawn Game: Alapin Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Nimoy"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/2ARtLNdd"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Ne2 d5 3. exd5 Qxd5 4. Nbc3 Qc6 5. Ng3 g6?? 6. Bb5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Europe"]
+[Date "1935.??.??"]
+[White "NN"]
+[Black "Canal"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C20"]
+[Opening "King's Pawn Game: Alapin Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "NN - Canal"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/HyvsioKO"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Ne2 d5 3. exd5 Qxd5 4. Nbc3 Qa5 5. d4 Nc6 6. d5 Nb4 7. Bd2 (7. Ng3) 7... Bf5 8. Rc1 (8. Ne4 Bxe4 9. a3) 8... Bxc2 9. Rxc2 Nd3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "St. Petersburg"]
+[Date "1902.??.??"]
+[White "Seibot"]
+[Black "Luetz"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C20"]
+[Opening "King's Pawn Game: Alapin Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Seibot - Luetz"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/jdTbv2iB"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Ne2 Nf6 3. f4 exf4 4. Nxf4 Nxe4 (4... Nc6) 5. Qe2 Qe7 (5... Qh4+ 6. g3 Qe7 7. Nd5) 6. Nd5 Qe5 7. Nbc3 c6 8. d4 Qf5 9. Nxe4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Corr."]
+[Date "1985.??.??"]
+[White "Mouillaux"]
+[Black "Matisson"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C20"]
+[Opening "King's Pawn Game: Alapin Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Mouillaux - Matisson"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/K6glCK61"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. Ne2 Nf6 3. f4 Nxe4 4. d3 Nc5 5. fxe5 Nc6 6. d4 (6. Bf4) 6... Qh4+ 7. g3 (7. Ng3) 7... Qe4 8. Rg1 Nxd4 9. Qxd4 Qxc2 10. Nf4 Qxc1+ 11. Ke2 Nb3 12. axb3 Bc5 { 0-1 White resigns. } 0-1
+
+
+[Event "Germany"]
+[Date "1922.??.??"]
+[White "Krejcik"]
+[Black "Gottlieb"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Alekhine’s Defense (1.e4 Nf6) | Krejcik - Gottlieb"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/gBliwSPx"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. Nc3 d6 3. Bc4 Nxe4 4. Bxf7+ Kxf7 5. Nxe4 e5 6. Qf3+ Kg8?? (6... Ke8) 7. Ng5 Qf6 8. Qb3+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Copenhagen"]
+[Date "1989.??.??"]
+[White "Iskov"]
+[Black "Woge_Nielsem"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Scandinavian Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Iskov - Woge_Nielsem"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/fnVjj1O0"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. Nc3 d5 3. e5 d4 4. Nb1 Ne4 5. c3 c5 (5... Nc6) 6. d3 { 1-0 Black resigns. } 1-0
+
+
+[Event "Corr."]
+[Date "1974.??.??"]
+[White "Russ"]
+[Black "Zeh"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Spielmann Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Russ - Zeh"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/WMm280Wc"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. Nc3 d5 3. e5 Nfd7 4. e6 fxe6 5. d4 c5 6. Nf3 Nc6 7. dxc5 Nxc5 8. Bb5 g6? (8... Nd7) 9. Qd4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Europe"]
+[Date "1978.??.??"]
+[White "Quinteros"]
+[Black "Goossens"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Scandinavian Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Quinteros - Goossens"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/zF71fJLM"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. Nc3 d5 3. exd5 Nxd5 4. Bc4 Nb6 5. Bb3 Nc6 6. Nf3 Bg4 (6... e6) 7. Bxf7+ Kd7 8. Qe2 e6 9. h3 Bxf3?? (9... Bf5) 10. Qxe6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Germany"]
+[Date "1993.??.??"]
+[White "Stock"]
+[Black "Rades"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Scandinavian Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Stock - Rades"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/KwRR5vmz"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. Nc3 d5 3. exd5 Nxd5 4. Bc4 Be6 5. Qf3 c6 6. Nge2 g6 7. Nd4 Nxc3? (7... Qd7) 8. Nxe6 fxe6 9. Qxc3 Rg8 10. Qb3 { or 10.Bxe6 } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Gaspar"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Mokele Mbembe"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Gaspar"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/q6SNeKog"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Ne4 3. d3 Nc5 4. d4 Ne4? (4... Nca6) 5. Bd3 { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Challee"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Normal Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Challee"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/7L3qJwAt"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. Bc4 Nf4 4. Qf3 Ng6?? (4... d5) 5. Bxf7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Dayton"]
+[Date "1990.??.??"]
+[White "Wall, Bill"]
+[Black "Hayes, Dan"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Normal Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Hayes, Dan"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/pXnhvFA0"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. Bc4 Nb6 4. Bxf7+ Kxf7 5. e6+ dxe6 6. Nf3 N8d7 7. Ng5+ Kf6?? (7... Kg8) 8. Qf3+ Ke5 (8... Kxg5 9. h4+ Kg6 10. h5+ Kh6 11. Qf7) 9. Nf7+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Iowa"]
+[Date "1972.??.??"]
+[White "Eckley"]
+[Black "Knudsen"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Two Pawns Attack, Lasker Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Eckley - Knudsen"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/NL6uiaLi"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. c4 Nb6 4. c5 Nd5 5. Bc4 Nb4? (5... e6) 6. Qb3 e6 7. Qxb4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Tula"]
+[Date "1967.??.??"]
+[White "Mazukewitsch"]
+[Black "Kandaurov"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Hunt Variation, Matsukevich Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Mazukewitsch - Kandaurov"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/Qm1UR8Nq"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. c4 Nb6 4. c5 Nd5 5. Nc3 Nxc3 6. dxc3 d6 7. Bg5 dxe5 8. Qb3 Nd7? (8... Qd7) 9. Bc4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Pasadena"]
+[Date "1932.??.??"]
+[White "Borochow"]
+[Black "Fine"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Two Pawns Attack"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Borochow - Fine"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/7AQOh1R6"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. c4 Nb6 4. d4 Nc6 (4... d6) 5. d5 Nxe5 6. c5 Nbc4 7. f4 Ng6 8. Bxc4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Halifax"]
+[Date "1941.??.??"]
+[White "Wren"]
+[Black "Mayfield"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Two Pawns Attack"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wren - Mayfield"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/lhnIYUCN"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. c4 Nb6 4. d4 d6 5. Bd3 dxe5 6. dxe5 N8d7 7. e6 Nf6? (7... Ne5) 8. exf7+ Kxf7 9. Bg6+ hxg6 10. Qxd8 { 1-0 Black resigns. } 1-0
+
+
+[Event "Boston"]
+[Date "1944.??.??"]
+[White "Wren"]
+[Black "Sprow"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Normal Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wren - Sprow"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/mYPVA6pE"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. Nf3 d6 4. Bc4 Be6 5. Nc3 Nb6? (5... Nxc3 6. bxc3 Bxc4) 6. Bxe6 fxe6 7. Ng5 h6 (7... Nc6) 8. Nxe6 Qd7?? (8... Qc8) 9. Qh5+ g6 10. Qxg6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Milwaukee"]
+[Date "1937.??.??"]
+[White "Powers"]
+[Black "Dake"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B02"]
+[Opening "Alekhine Defense: Normal Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Powers - Dake"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/oIKzzDfT"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. Nf3 d6 4. Bc4 Nb6 5. Bxf7+ Kxf7 6. Ng5+ Kg8 7. Qf3 Qe8 8. e6 h6 9. Qf7+ Qxf7 10. exf7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wawryk"]
+[Black "Martel"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B03"]
+[Opening "Alekhine Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wawryk - Martel"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/5gSPBkYT"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. d4 Nc6 4. Nf3 f6 5. exf6 gxf6 6. c4 Nb6 7. d5 Ne5 8. Nxe5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Tacoma"]
+[Date "1970.??.??"]
+[White "Wall, Bill"]
+[Black "Rasmussen"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B04"]
+[Opening "Alekhine Defense: Modern Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Rasmussen"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/qeDXvvgB"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. Nf3 e6 5. Qd3 dxe5 6. Nxe5 Qf6 7. Qg3 Nd7 8. Bg5 Qf5 9. Bd3 { 1-0 Black resigns. } 1-0
+
+
+[Event "Berlin"]
+[Date "1952.??.??"]
+[White "Richter"]
+[Black "Jurgschat"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B03"]
+[Opening "Alekhine Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Richter - Jurgschat"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/109QVwJZ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. c4 Nb6 5. Nf3 Nc6 6. e6 fxe6 7. Ng5 Qd7 8. Bd3 e5 9. Qh5+ g6 10. Bxg6+ hxg6 11. Qxg6+ Kd8 12. Nf7+ Ke8 13. Nxh8+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Omaha"]
+[Date "1959.??.??"]
+[White "Mayfield"]
+[Black "Trinks"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B00"]
+[Opening "Borg Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Basman’s Defense (1.e4 g5) | Mayfield - Trinks"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/gr1hs5LW"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 g5 2. Nc3 f5 3. Qh5# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Aaron"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B00"]
+[Opening "Borg Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Aaron - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/EzO9OMeW"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 g5 2. Bc4 Bg7 3. Qh5 e6 4. Nf3 h6 5. d3 Nf6 6. Bxg5 Nxh5 7. Bxd8 Bxb2 { 0-1 White resigns. } 0-1
+
+
+[Event "Tampere"]
+[Date "1984.??.??"]
+[White "Inkeroinen"]
+[Black "Heinola"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B00"]
+[Opening "Borg Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Inkeroinen - Heinola"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/GlPu3uS3"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 g5 2. d3 h6 3. Ne2 d6 4. Ng3 Nf6 5. Bd2 Bg7 6. Bc3 h5 7. Be2 g4 8. Nd2 Nc6 9. d4 d5 10. e5 Ng8 11. Bb5 f5 12. f4 Qd7 13. Nb3 b6 14. Nxf5 Bf8 15. Qe2 a6 16. e6 { 1-0 Black resigns. } 1-0
+
+
+[Event "Dieren"]
+[Date "1990.??.??"]
+[White "Klip"]
+[Black "Bottema"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B00"]
+[Opening "Borg Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Klip - Bottema"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/tFb7dyS4"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 g5 2. d4 f6 3. Qh5# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Finland"]
+[Date "1983.??.??"]
+[White "Kuuti"]
+[Black "Heinola"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B00"]
+[Opening "Borg Defense: Borg Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Kuuti - Heinola"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/nGqFgSow"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 g5 2. d4 Bg7 3. Bc4 h6 4. Nc3 c6 5. e5 d5 6. Bd3 c5 7. Bb5+ Nc6 8. dxc5 Bxe5 9. Qxd5 Bxc3+ 10. bxc3 Qxd5 { 0-1 White resigns. } 0-1
+
+
+[Event "England"]
+[Date "1989.??.??"]
+[White "Wallwork"]
+[Black "Thornton"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B00"]
+[Opening "Borg Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wallwork - Thornton"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/ZefkedGd"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 g5 2. d4 h6 3. Nc3 Bg7 4. h4 gxh4 5. Nf3 d6 6. Nxh4 Nf6 7. Bf4 c6 8. Qd2 Ng4 9. O-O-O Qa5 10. Bc4 b5 11. Nxb5 Qxd2+ 12. Rxd2 cxb5 13. Bd5 { 1-0 Black resigns. } 1-0
+
+
+[Event "England"]
+[Date "1981.??.??"]
+[White "MacDonald, D."]
+[Black "Basman, M."]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B00"]
+[Opening "Borg Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "MacDonald, D. - Basman, M."]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/7ZWPdn1E"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 g5 2. d4 h6 3. Bd3 Bg7 4. h4 gxh4 5. Nf3 d5 6. e5 c5 7. c3 Bg4 8. Rxh4 h5 9. dxc5 Nc6 10. e6 Bxe6 11. Ng5 Bg4 12. Qb3 Qc7 13. Qxd5 Nh6 14. Na3 Rd8 15. Nb5 Qb8 16. Qc4 Ne5 { 0-1 White resigns. } 0-1
+
+
+[Event "Internet"]
+[Date "1994.??.??"]
+[White "Morin"]
+[Black "Forscutt"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B00"]
+[Opening "Borg Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Morin - Forscutt"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/IEJgjVeT"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 g5 2. Nf3 f6 3. d4 c6 4. Ne5 fxe5 5. Qh5# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "San Antonio"]
+[Date "1992.??.??"]
+[White "Reyes, Julio"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Benko Gambit (1.d4 Nf6 2.c4 c5 3.d5 b5) | Reyes, Julio - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/VmTLDjqM"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. Na3 b4 5. Nc2 d6 6. e3 e6 7. Bd3 exd5 8. Qf3 Bg4 9. Qf4 dxc4 10. Bxc4 d5 11. Qe5+ Be6 12. Bb5+ Nbd7 13. Bc6 Rc8 14. Bxd7+ Qxd7 15. Nf3 h6 16. O-O Bd6 { 0-1 White resigns. } 0-1
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Puffy"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Puffy - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/LF1MizrP"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. b3 bxc4 5. bxc4 d6 6. Nc3 g6 7. e4 Bg7 8. Nf3 Nxe4 9. Nxe4 Bxa1 { 0-1 White resigns. } 0-1
+
+
+[Event "Goch"]
+[Date "1991.??.??"]
+[White "Dobosz"]
+[Black "Massing"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit Declined: Quiet Line"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Dobosz - Massing"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/WDhIflCI"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. Nd2 Qa5 5. e4 Nxe4 6. b4 Qxb4 7. Rb1 Qc3 8. Rxb5 Qd4 9. Nxe4 Qxe4+ 10. Be3 g6 11. Nf3 Bg7 12. Bd3 Qg4 13. h3 Qxg2 14. Rh2 { 1-0 Black resigns. } 1-0
+
+
+[Event "Sochi"]
+[Date "1977.??.??"]
+[White "Spassov"]
+[Black "Adorjan"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit Declined: Main Line"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Spassov - Adorjan"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/lVEZIe4g"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. Nf3 g6 5. g3 Bg7 6. Bg2 d6 7. cxb5 a6 8. bxa6 Qa5+ 9. Nc3 Ne4 10. Qc2 Nxc3 11. Bd2 Qa4 12. b3 Qe4 { 0-1 White resigns. } 0-1
+
+
+[Event "Linares"]
+[Date "1997.??.??"]
+[White "Gokhale"]
+[Black "Cadillon"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit Declined: Main Line"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Gokhale - Cadillon"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/aQRCnLow"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. Nf3 bxc4 5. Nc3 g6 6. e4 d6 7. Bxc4 Bg7 8. e5 dxe5 9. Nxe5 O-O 10. O-O Nbd7 11. Nc6 Qe8 12. Re1 { 1-0 Black resigns. } 1-0
+
+
+[Event "Varna"]
+[Date "1981.??.??"]
+[White "Polgar, Susan"]
+[Black "Ivanov, E."]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit Declined: Bishop Attack"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Polgar, Susan - Ivanov, E."]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/iwrHqnQJ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. Bg5 Ne4 5. Bf4 Qa5+ 6. Nd2 bxc4 7. Qc2 Nf6 8. e4 d6 9. Bxc4 g6 10. e5 Nh5 11. Be3 dxe5 12. d6 Bb7 13. Bxf7+ Kd7 14. Qb3 Bc8 15. Qd5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Dortmund"]
+[Date "1986.??.??"]
+[White "Kirchenhoff"]
+[Black "Foldi"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit: Zaitsev System"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Kirchenhoff - Foldi"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/0LmXT9EH"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. cxb5 a6 5. Nc3 axb5 6. Nxb5 Ba6 7. e3 Bxb5 8. Bxb5 Qa5+ { 0-1 White resigns. } 0-1
+
+
+[Event "Sweden"]
+[Date "1992.??.??"]
+[White "Hultin"]
+[Black "Fromme"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit: Zaitsev Variation, Nescafe Frappe Attack"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Hultin - Fromme"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/4k3KNr4x"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. cxb5 a6 5. Nc3 axb5 6. e4 b4 7. Nb5 Nxe4 8. Qe2 Nf6 9. Nd6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Europe"]
+[Date "1987.??.??"]
+[White "Buggler"]
+[Black "Guarisco"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit: Zaitsev System"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Buggler - Guarisco"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/n7VITc6V"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. cxb5 a6 5. Nc3 d6 6. e4 axb5 7. Bf4 b4 8. Nb5 Nxe4 9. Qe2 Nf6 10. Nxd6+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Giessem"]
+[Date "1991.??.??"]
+[White "Domanski"]
+[Black "Schlesinger"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A57"]
+[Opening "Benko Gambit Accepted: Modern Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Domanski - Schlesinger"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/R42m9UPf"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 b5 4. cxb5 a6 5. e3 axb5 6. Bxb5 Qa5+ 7. Nc3 Bb7 8. Bd2 Qb6 9. Bc4 e6 10. Bc1 Qb4 11. Qb3 exd5 { 0-1 White resigns. } 0-1
+
+
+[Event "Tel Aviv"]
+[Date "1990.??.??"]
+[White "Lev"]
+[Black "Karp"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A61"]
+[Opening "Benoni Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Benoni Defense (1.d4 Nf6 2.c4 c5 3.d5 e6) | Lev - Karp"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/cXmqVnEJ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 d6 6. Nf3 g6 7. Bf4 b6 8. e4 Bg7 9. Bb5+ Bd7 10. Bxd6 Bxb5 11. Nxb5 Nxe4 12. Nc7+ Kd7 13. Bf4 g5 14. Nxg5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Cappelle"]
+[Date "1994.??.??"]
+[White "Van Gisbergen"]
+[Black "Lupu"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A60"]
+[Opening "Benoni Defense: Modern Variation, Snake Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Van Gisbergen - Lupu"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/tIYQJUwM"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 Bd6 6. e4 Bc7 7. d6 Ba5 8. e5 Ne4 9. Qg4 Nxc3 10. Qxg7 Ne4+ 11. Ke2 Rf8 12. Bh6 { 1-0 Black resigns. } 1-0
+
+
+[Event "Dayton"]
+[Date "1984.??.??"]
+[White "Wall, Bill"]
+[Black "Campelli, Cris"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A70"]
+[Opening "Benoni Defense: Classical Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Campelli, Cris"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/HeDsXJsl"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 d6 6. e4 g6 7. Nf3 Bg4 8. Be2 Qe7 9. O-O Nxe4 10. Qa4+ Nd7 11. Qxe4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Kecskemet"]
+[Date "1987.??.??"]
+[White "Knaak"]
+[Black "Hector"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A60"]
+[Opening "Benoni Defense: Modern Variation, Snake Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Knaak - Hector"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/iw09Shdn"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 Bd6 6. g3 Bc7 7. d6 Ba5 8. Bg2 O-O 9. Nh3 Nc6 10. O-O Re8 11. Nd5 Re6 12. Ng5 Re5 13. f4 Re8 14. Qd3 g6 15. f5 c4 16. Qxc4 Ne5 17. Qh4 Nh5 18. g4 { 1-0 Black resigns. } 1-0
+
+
+[Event "New York"]
+[Date "1936.??.??"]
+[White "Charosh"]
+[Black "Jaffe"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A43"]
+[Opening "Benoni Defense: Snail Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Benoni Defense, Old Benoni (1.d4 c5 2.d5) | Charosh - Jaffe"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/OQM41b6D"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 c5 2. d5 Na6 3. Nf3 d6 4. e4 Bg4 5. Ne5 Qa5+ 6. Bd2 dxe5 7. Bxa5 Bxd1 8. Bb5# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Zxcmi"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A44"]
+[Opening "Benoni Defense: Old Benoni"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Zxcmi"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/qujZR1yv"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 c5 2. d5 e5 3. dxe6 fxe6 4. e4 e5 5. Qh5+ g6 6. Qxe5+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Greg"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A43"]
+[Opening "Benoni Defense: French Benoni"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Greg"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/5HlHFCIs"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 c5 2. d5 e6 3. e4 exd5 4. exd5 Bd6 5. Nf3 b6 6. Bd3 Qe7+ 7. Be3 Nf6 8. O-O Nxd5 9. Re1 O-O 10. Bxh7+ Kxh7 11. Qxd5 { 1-0 Black resigns. } 1-0
+
+
+[Event "USA"]
+[Date "1995.??.??"]
+[White "Gurevich, D."]
+[Black "Gnusurf"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A43"]
+[Opening "Benoni Defense: Old Benoni"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Gurevich, D. - Gnusurf"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/9Uovpzjd"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 c5 2. d5 d6 3. e4 g6 4. Nc3 Bg7 5. Nf3 Na6 6. Be2 Nc7 7. O-O Nf6 8. Bf4 O-O 9. h3 b5 10. e5 dxe5 11. Nxe5 b4 12. Nc6 Qd7 13. Nb5 Ncxd5 14. Ne5 Qd8 15. Nc6 Qb6 16. Bf3 Bb7 { 0-1 White resigns. } 0-1
+
+
+[Event "Germany"]
+[Date "1993.??.??"]
+[White "Vogel"]
+[Black "Suhl"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A43"]
+[Opening "Benoni Defense: Old Benoni"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Vogel - Suhl"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/rjdfa8jW"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 c5 2. d5 d6 3. e4 g6 4. Nc3 Bg7 5. Nf3 Na6 6. Bc4 Bd7 7. a4 Nc7 8. O-O Rb8 9. Bf4 f6 10. Qe2 Nh6 11. e5 fxe5 12. Nxe5 dxe5 13. Bxe5 Bxe5 14. Qxe5 Nf7 15. Qg7 Bf5 16. d6 e6 17. dxc7 Qxc7 18. Rfe1 Qe7 19. Bb5+ Kd8 20. Rad1+ Kc8 21. Rd7 { 1-0 Black resigns. } 1-0
+
+
+[Event "Arosa"]
+[Date "1990.??.??"]
+[White "Schenkein"]
+[Black "Rindlisbacher"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A03"]
+[Opening "Bird Opening: Dutch Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Bird’s Opening (1.f4) | Schenkein - Rindlisbacher"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/BDBDtQ9u"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 d5 2. b3 Nf6 3. e3 c5 4. Bb5+ Nc6 5. d4 Qa5+ { 0-1 White resigns. } 0-1
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Oz"]
+[Result "1-0"]
+[Annotator "Schönherr,Otto"]
+[Variant "Standard"]
+[ECO "A03"]
+[Opening "Bird Opening: Dutch Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Oz"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/36Dcy2yR"]
+
+1. f4 d5 { [%tqu ] } 2. Nf3 Nc6 { [%tqu ] } 3. e3 e6 { [%tqu ] } 4. Bb5 Bd7 { [%tqu ] } 5. O-O a6 { [%tqu ] } 6. Be2 Bc5 { [%tqu ] } 7. d4 Bd6 { [%tqu ] } 8. c4 Nge7 { [%tqu ] } 9. c5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1997.??.??"]
+[White "Wall, Bill"]
+[Black "Velas"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A03"]
+[Opening "Bird Opening: Dutch Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Wall, Bill - Velas"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/yUGXfNh0"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 d5 2. Nf3 Nf6 3. Nc3 Nc6 4. e3 d4 5. exd4 Nxd4 6. Bc4 Bg4 7. Ne5 Bxd1 8. Bxf7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Thailand"]
+[Date "1974.??.??"]
+[White "Martinez"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A03"]
+[Opening "Bird Opening: Dutch Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Martinez - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/mUIEar7m"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 d5 2. Nf3 Nf6 3. e3 g6 4. d3 Bg7 5. Nbd2 O-O 6. h3 c5 7. b3 Ng4 8. Ne5 Nxe3 { 0-1 White resigns. } 0-1
+
+
+[Event "Athens"]
+[Date "1989.??.??"]
+[White "Kourtesis"]
+[Black "Kotronias"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A03"]
+[Opening "Bird Opening: Dutch Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Kourtesis - Kotronias"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/P6hds8AI"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 d5 2. Nf3 h5 3. g3 h4 4. Nxh4 e5 5. fxe5 Rxh4 6. gxh4 Qxh4# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Iowa"]
+[Date "1985.??.??"]
+[White "Myers"]
+[Black "NN"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A03"]
+[Opening "Bird Opening: Williams Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Myers - NN"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/AWGuX3Ry"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 d5 2. e4 dxe4 3. Nc3 Nf6 4. Qe2 Bf5 5. Qb5+ Bd7 6. Qxb7 Bc6 7. Bb5 Qd7 8. Bxc6 Qxc6 9. Qc8# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Europe"]
+[Date "1990.??.??"]
+[White "Van Kessel"]
+[Black "Rensen"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A03"]
+[Opening "Bird Opening: Dutch Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Van Kessel - Rensen"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/JrPVkhtq"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 d5 2. h3 e5 3. g4 Qh4# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Frankfurt"]
+[Date "1936.??.??"]
+[White "Quabeck"]
+[Black "Heuacker"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: Mujannah"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Quabeck - Heuacker"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/0d93wx8d"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 Nf6 2. c4 d5 3. cxd5 Nxd5 4. d3 e5 5. fxe5 Bb4+ 6. Bd2 Ne3 7. Qa4+ b5 8. Qxb5+ Bd7 9. Qb7 Bc6 10. Qxb4 Nc2+ { 0-1 White resigns. } 0-1
+
+
+[Event "Iowa"]
+[Date "1973.??.??"]
+[White "Knudsen"]
+[Black "Richardson"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Knudsen - Richardson"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/TaN48u80"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 Nf6 2. e3 d5 3. Nf3 Nc6 4. c4 Bf5 5. Na3 e6 6. b3 Bc5 7. d4 Bb4+ 8. Nd2 Ne4 9. Nb1 Qh4+ 10. Ke2 Qf2+ 11. Kd3 Nc5# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Balatonbereny"]
+[Date "1992.??.??"]
+[White "Wageneder"]
+[Black "Acs"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Bird’s Opening, From’s Gambit (1.f4 e5) | Wageneder - Acs"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/9QzoAgfm"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. Nf3 e4 3. Ng5 d5 4. e3 h6 5. Nxf7 Kxf7 6. Qh5+ g6 7. Qe5 Bg7 { 0-1 White resigns. } 0-1
+
+
+[Event "Dayton"]
+[Date "1980.??.??"]
+[White "Barsalou, N."]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Barsalou, N. - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/hgYoYND2"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. d3 exf4 3. Bxf4 Nc6 4. Nf3 Bc5 5. c3 d6 6. Nbd2 Nf6 7. Bg5 Ng4 8. Bh4 Qxh4+ 9. Nxh4 Bf2# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "St. Louis"]
+[Date "1984.??.??"]
+[White "Mogusar"]
+[Black "Trippe"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Mogusar - Trippe"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/FozjhMOU"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. b3 Qh4+ 5. g3 Qxg3+ 6. hxg3 Bxg3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Nijmegen"]
+[Date "1978.??.??"]
+[White "Riemslag"]
+[Black "Cameron"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Riemslag - Cameron"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/Nr4XGzja"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. d4 Qh4+ 5. Kd2 Qxd4+ 6. Ke1 Qh4+ 7. Kd2 Nf6 8. Nf3 Ne4+ 9. Ke3 Qf4+ 10. Kd3 Nf2+ 11. Kc3 Qb4# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Iceland"]
+[Date "1947.??.??"]
+[White "Bodvarson"]
+[Black "Olafsson, F."]
+[Result "0-1"]
+[Annotator "Schönherr,Otto"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Bodvarson - Olafsson, F."]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/xsoagSYq"]
+
+1. f4 { [%tqu "De","From Gambit?","","","e7e5","",10] } 1... e5 2. fxe5 { [%tqu ] } 2... d6 3. exd6 { [%tqu ] } 3... Bxd6 4. Nf3 Nc6 5. h3 { [%tqu ] } 5... Bg3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Okinawa"]
+[Date "1972.??.??"]
+[White "Murtaugh, H."]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A02"]
+[Opening "Bird Opening: From's Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-1"]
+[ChapterName "Murtaugh, H. - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/oRsTq4tR/B3ARjaLW"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. f4 e5 2. fxe5 d6 3. exd6 Bxd6 4. Nf3 Nc6 5. e4 g5 6. d4 g4 7. Ng5 Nxd4 8. Qxd4 Bg3+ 9. hxg3 Qxd4 { 0-1 White resigns. } 0-1
+
+
+[Event "Germany"]
+[Date "1990.??.??"]
+[White "Hertneck"]
+[Black "Wunderer"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A52"]
+[Opening "Indian Defense: Budapest Defense, Rubinstein Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Hertneck - Wunderer"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/isevy3It"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Bf4 g5 5. Bd2 Nxe5 6. e3 d6 7. Be2 Be6 8. Bc3 Nbc6 9. f4 gxf4 10. exf4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1997.??.??"]
+[White "Hardrock"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Caro-Kann Defense (1.e4 c6) | Hardrock - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/2xqYNcSf"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. Nc3 d5 3. f3 d4 4. Na4 e6 5. Ne2 b5 { 0-1 White resigns. } 0-1
+
+
+[Event "Corr."]
+[Date "1993.??.??"]
+[White "Wisniewski"]
+[Black "Halasiewwicz"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense: Two Knights Attack"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wisniewski - Halasiewwicz"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/ekG8Ij27"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nd7 5. Bc4 Ngf6 6. Neg5 e6 7. Qe2 Nb6 8. Ne5 Qd4 9. Nexf7 Rg8 10. Bxe6 { 1-0 Black resigns. } 1-0
+
+
+[Event "Palma de Mallorca"]
+[Date "1935.??.??"]
+[White "Alekhine"]
+[Black "NN"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense: Two Knights Attack"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Alekhine - NN"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/fg0DVNrw"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nd7 5. Qe2 Ngf6 6. Nd6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Lucerne"]
+[Date "1982.??.??"]
+[White "Nisimura"]
+[Black "Markovic"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense: Two Knights Attack"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Nisimura - Markovic"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/r3eidu2N"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nf6 5. Qe2 Nbd7 6. Nd6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Canada"]
+[Date "1988.??.??"]
+[White "Rota"]
+[Black "Sarwer"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense: Two Knights Attack"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Rota - Sarwer"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/8i5U4HWh"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nf6 5. Qe2 Bg4 6. g3 Nbd7 7. Nd6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Bled"]
+[Date "1996.??.??"]
+[White "Podhraski"]
+[Black "Zavec"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B11"]
+[Opening "Caro-Kann Defense: Two Knights Attack, Mindeno Variation, Retreat Line"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Podhraski - Zavec"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/InwghKsq"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. Nc3 d5 3. Nf3 Bg4 4. h3 Bh5 5. Be2 Na6 6. exd5 cxd5 7. Bb5+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Siauliai"]
+[Date "1980.??.??"]
+[White "Dainauskas"]
+[Black "Blecher"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense: Goldman Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Dainauskas - Blecher"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/jCxXi6jN"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. Nc3 d5 3. Qf3 d4 4. Bc4 Nf6 5. e5 dxc3 6. exf6 g6 7. dxc3 Nd7 8. Bxf7+ Kxf7 9. fxe7+ Kxe7 10. Bg5+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Corr."]
+[Date "1986.??.??"]
+[White "Taylor"]
+[Black "Angermann"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense: Goldman Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Taylor - Angermann"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/rXs3bVAu"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. Nc3 d5 3. Qf3 dxe4 4. Nxe4 e5 5. Bc4 Nf6 6. Ng5 Bg4 7. Qb3 { 1-0 Black resigns. } 1-0
+
+
+[Event "Paris"]
+[Date "1989.??.??"]
+[White "Dubois"]
+[Black "Coudray"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense: Accelerated Panov Attack, Modern Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Dubois - Coudray"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/eit2AjJB"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. c4 d5 3. cxd5 cxd5 4. exd5 Nf6 5. Qa4+ Qd7 6. Bb5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Dortmund"]
+[Date "1991.??.??"]
+[White "Spiel"]
+[Black "Bramkamp"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense: Accelerated Panov Attack, Modern Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Spiel - Bramkamp"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/x8i1alG5"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. c4 d5 3. cxd5 cxd5 4. exd5 Nf6 5. Bb5+ Bd7 6. Bc4 Qc7 7. Qb3 b5 8. d6 Qxc4 { 0-1 White resigns. } 0-1
+
+
+[Event "USA"]
+[Date "1989.??.??"]
+[White "Metzger"]
+[Black "Brandon"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B10"]
+[Opening "Caro-Kann Defense: Breyer Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Metzger - Brandon"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/jgtGbEWf"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d3 d5 3. Nd2 g6 4. f4 Nh6 5. Ngf3 Ng4 6. Be2 Ne3 { 0-1 White resigns. } 0-1
+
+
+[Event "San Bernadino"]
+[Date "1992.??.??"]
+[White "Buerki"]
+[Black "Plauth"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B15"]
+[Opening "Caro-Kann Defense: von Hennig Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Buerki - Plauth"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/l67znA22"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Bc4 Bf5 5. f3 exf3 6. Nxf3 e6 7. O-O Nf6 8. Ne5 h6 9. Rxf5 exf5 10. Nxf7 { 1-0 Black resigns. } 1-0
+
+
+[Event "Dayton"]
+[Date "1981.??.??"]
+[White "Wall, Bill"]
+[Black "Ferens, D."]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B18"]
+[Opening "Caro-Kann Defense: Classical Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wall, Bill - Ferens, D."]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/pHQh4j36"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Qe2 Nd7 6. Nd6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "London"]
+[Date "1932.??.??"]
+[White "Damant"]
+[Black "NN"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B12"]
+[Opening "Caro-Kann Defense: Mieses Attack, Landau Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Damant - NN"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/34yqmR5e"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. Bd3 Nf6 4. e5 Nfd7 5. e6 fxe6 6. Qh5+ g6 7. Qxg6+ hxg6 8. Bxg6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "South Carolina"]
+[Date "1982.??.??"]
+[White "Smith"]
+[Black "Tichenor"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B17"]
+[Opening "Caro-Kann Defense: Karpov Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Smith - Tichenor"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/UxlNq7vW"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 5. Nf3 Ngf6 6. Qe2 b5 7. Nd6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Linares"]
+[Date "1988.??.??"]
+[White "Nunn, J."]
+[Black "Georgiev"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B17"]
+[Opening "Caro-Kann Defense: Karpov Variation, Modern Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Nunn, J. - Georgiev"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/nHGWQpra"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 5. Ng5 h6 6. Ne6 Qa5+ 7. Bd2 Qb6 8. Bd3 fxe6 9. Qh5+ Kd8 10. Ba5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Russia"]
+[Date "1994.??.??"]
+[White "Sira"]
+[Black "Konopkova"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B15"]
+[Opening "Caro-Kann Defense: Forgacs Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Sira - Konopkova"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/g4VpTAL6"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Nxf6+ exf6 6. Bc4 Qe7+ 7. Ne2 Qb4+ { 0-1 White resigns. } 0-1
+
+
+[Event "Eppingen"]
+[Date "1988.??.??"]
+[White "Birr"]
+[Black "Mammen"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B15"]
+[Opening "Caro-Kann Defense: Forgacs Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Birr - Mammen"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/lI82CBjH"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Nxf6+ exf6 6. Bc4 Qe7+ 7. Qe2 Be6 8. Be3 Qb4+ { 0-1 White resigns. } 0-1
+
+
+[Event "Vienna"]
+[Date "1910.??.??"]
+[White "Reti"]
+[Black "Tartakower"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B15"]
+[Opening "Caro-Kann Defense: Main Line"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Reti - Tartakower"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/tYLKim3G"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Qd3 e5 6. dxe5 Qa5+ 7. Bd2 Qxe5 8. O-O-O Nxe4 9. Qd8+ Kxd8 10. Bg5+ Kc7 11. Bd8# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Disentis"]
+[Date "1991.??.??"]
+[White "Janko"]
+[Black "Lumsdon"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B13"]
+[Opening "Caro-Kann Defense: Panov Attack, Modern Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Janko - Lumsdon"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/3waKlvRH"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 Nc6 6. Bg5 dxc4 7. Bxc4 Qxd4 8. Qxd4 Nxd4 9. O-O-O Nc6 10. Nb5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Las Vegas"]
+[Date "1986.??.??"]
+[White "Pickett"]
+[Black "Veatch"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B13"]
+[Opening "Caro-Kann Defense: Exchange Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Pickett - Veatch"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/n0l1oOGF"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Bd3 Nf6 5. Bf4 Qb6 6. Nc3 e6 7. Nb5 Nc6 8. Bc7 Qa6 9. Nd6+ Bxd6 10. Bxa6 { 1-0 Black resigns. } 1-0
+
+
+[Event "Corr."]
+[Date "1923.??.??"]
+[White "Wiesel"]
+[Black "Weigel"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Main Line"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Center Counter Defense (1.e4 d5) | Wiesel - Weigel"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/xVIPNCZ9"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. Nf3 Bg4 5. h3 Bxf3 6. Qxf3 Nc6 7. Bb5 Qb6 8. Nd5 Qa5 9. b4 Qxb5 10. Nxc7+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Oxford"]
+[Date "1925.??.??"]
+[White "Abrahams"]
+[Black "Crothers"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Main Line, Mieses Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Abrahams - Crothers"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/rxy1tn0s"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d4 Nf6 5. Bd2 Nc6 6. Bb5 Bd7 7. Nd5 Nb4 8. Bxb4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Europe"]
+[Date "1993.??.??"]
+[White "Korneev"]
+[Black "Hettler"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Gubinsky-Melts Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Korneev - Hettler"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/XzDIr6MO"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qd6 4. d4 a6 5. Nge2 b5 6. Bf4 Qb6 7. Nd5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Puke"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Valencian Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wall, Bill - Puke"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/D4pnkwpj"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qd8 4. Bc4 e5 5. Qh5 g6 6. Qxe5+ Ne7 7. Qxh8 { 1-0 Black resigns. } 1-0
+
+
+[Event "Riga"]
+[Date "1965.??.??"]
+[White "Balode"]
+[Black "Sondore"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Valencian Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Balode - Sondore"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/bE3SK9oa"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qd8 4. Bc4 Nf6 5. Nf3 Bg4 6. Ne5 Bh5 7. Qxh5 Nxh5 8. Bxf7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Europe"]
+[Date "1895.??.??"]
+[White "Mieses"]
+[Black "Akvist"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Valencian Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Mieses - Akvist"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/GWLkUSHK"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qd8 4. d4 Nc6 5. Nf3 Bg4 6. d5 Ne5 7. Nxe5 Bxd1 8. Bb5+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "LonelyMonkey"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Mieses-Kotroc Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wall, Bill - LonelyMonkey"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/I0kPDWye"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qe5+ 4. Be2 Bf5 5. Nf3 Qc5 6. d4 Qb6 7. O-O Nc6 8. Nd5 Qb5 9. Nxc7+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Dayton"]
+[Date "1980.??.??"]
+[White "Wall, Bill"]
+[Black "Lovegren, R."]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Mieses-Kotroc Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wall, Bill - Lovegren, R."]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/ZObwDWtF"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qe5+ 4. Be2 Bg4 5. f3 Bh5 6. Nb5 e6 7. d4 { 1-0 Black resigns. } 1-0
+
+
+[Event "San Antonio"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Adams, R."]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Mieses-Kotroc Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wall, Bill - Adams, R."]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/ivkX8lfD"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qe6+ 4. Be2 Nf6 5. Nb5 Nd5 6. c4 Qg6 7. cxd5 Qxg2 8. Bf3 Qg6 9. Nxc7+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Budapest"]
+[Date "1967.??.??"]
+[White "Zabrzeski"]
+[Black "Angelov"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Mieses-Kotroc Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Zabrzeski - Angelov"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/X1G5VYxQ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nf3 Bg4 4. Be2 Nc6 5. Nc3 Qa5 6. d4 e5 7. Nxe5 Bxe2 8. Nxc6 Qxc3+ 9. bxc3 Bxd1 { 0-1 White resigns. } 0-1
+
+
+[Event "North Carolina"]
+[Date "1976.??.??"]
+[White "Cagle"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Boehnke Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Cagle - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/A3B0Q0wG"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 e6 3. dxe6 Bxe6 4. d4 Nf6 5. Nc3 Bd6 6. d5 Nxd5 7. Nxd5 Bxd5 8. Qxd5 Bb4+ { 0-1 White resigns. } 0-1
+
+
+[Event "Plymouth"]
+[Date "1989.??.??"]
+[White "Vann"]
+[Black "Clemow"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Modern Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Vann - Clemow"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/l6j9KeBP"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Nf6 3. Bb5+ Bd7 4. Bxd7+ Qxd7 5. Nc3 Nxd5 6. Nxd5 Qxd5 7. Qf3 Qc4 8. Qxb7 Qc6 9. Qc8# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Paris"]
+[Date "1989.??.??"]
+[White "Ourmet"]
+[Black "Cierniak"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Modern Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Ourmet - Cierniak"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/rK5L3OdZ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Nf6 3. Nc3 Nxd5 4. Bc4 Nxc3 5. Qf3 e6 6. Qxc3 Nc6 7. Nf3 h6 8. Bb5 { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1997.??.??"]
+[White "XFile"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Modern Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "XFile - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/s5HduKzR"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Nf6 3. Nc3 e6 4. dxe6 Bxe6 5. d4 Bb4 6. Nf3 O-O 7. Bd2 Re8 8. Ng5 Bxc3 9. Bxc3 Bg4+ 10. Be2 Rxe2+ { 0-1 White resigns. } 0-1
+
+
+[Event "Corr."]
+[Date "1972.??.??"]
+[White "Kelics"]
+[Black "Simic"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Kiel Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Kelics - Simic"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/EUVmC36u"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Nf6 3. d4 Nxd5 4. c4 Nb4 5. Qa4+ N8c6 6. a3 Na6 7. d5 Nc5 8. Qb5 e6 9. dxc6 b6 10. Ke2 a5 { 0-1 White resigns. } 0-1
+
+
+[Event "New York"]
+[Date "1992.??.??"]
+[White "Lapshun"]
+[Black "Gouret"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Scandinavian Defense: Portuguese Gambit, Wuss Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Lapshun - Gouret"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/D3wI2s8V"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. exd5 Nf6 3. d4 Bg4 4. Be2 Qxd5 5. Bxg4 Qe4+ 6. Be2 Qxg2 7. Bf3 { 1-0 Black resigns. } 1-0
+
+
+[Event "Vienna"]
+[Date "1920.??.??"]
+[White "Krejcik"]
+[Black "Takacs"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A06"]
+[Opening "Zukertort Opening: Tennison Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Krejcik - Takacs"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/5nfFC5We"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 d5 2. Nf3 dxe4 3. Ng5 Qd5 4. d3 exd3 5. Bxd3 Qxg2 6. Be4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1977.??.??"]
+[White "Wall, Bill"]
+[Black "Duke"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C21"]
+[Opening "Danish Gambit Accepted"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Center Game (1.e4 e5 2.d4) | Wall, Bill - Duke"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/SetDtpVp"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. c3 { the Danish Gambit } 3... dxc3 4. Nxc3 Nf6 5. Bc4 Nxe4 6. Bf4 Qe7 7. Nd5 Qd8 8. Nxc7+ Ke7 9. Qd5 { 1-0 Black resigns. } 1-0
+
+
+[Event "England"]
+[Date "1916.??.??"]
+[White "Gibbs"]
+[Black "Davie"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C21"]
+[Opening "Danish Gambit Accepted"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Gibbs - Davie"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/ilFrr7vb"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2 d6 6. Nf3 Nf6 7. O-O Nbd7 8. e5 Nxe5 9. Nxe5 dxe5 10. Bxf7+ Ke7 11. Ba3+ Kxf7 12. Qxd8 { 1-0 Black resigns. } 1-0
+
+
+[Event "Guam"]
+[Date "1974.??.??"]
+[White "Wall, Bill"]
+[Black "Van Guilder"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C21"]
+[Opening "Danish Gambit Accepted"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wall, Bill - Van Guilder"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/WOjzSCQ1"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2 Qg5 6. Nf3 Qxg2 7. Bxf7+ Kxf7 8. Rg1 Qh3 9. Ng5+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Sunnyvale"]
+[Date "1985.??.??"]
+[White "Kirby"]
+[Black "Smith"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C21"]
+[Opening "Danish Gambit Declined: Sörensen Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Kirby - Smith"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/5cM0wzbJ"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. c3 d5 4. Qxd4 Nf6 5. Bg5 Be6 6. e5 h6 7. exf6 hxg5 8. fxg7 { 1-0 Black resigns. } 1-0
+
+
+[Event "Hanover"]
+[Date "1902.??.??"]
+[White "Smith"]
+[Black "Cohn"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C21"]
+[Opening "Danish Gambit Declined: Sörensen Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Smith - Cohn"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/ne97wmTY"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. c3 d5 4. exd5 Qxd5 5. Nf3 Nc6 6. Nxd4 Nxd4 7. cxd4 Nf6 8. Nc3 Bb4 9. Qa4+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Sunnyvale"]
+[Date "1988.??.??"]
+[White "Regan, N."]
+[Black "Kichinski"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C21"]
+[Opening "Center Game: von der Lasa Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Regan, N. - Kichinski"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/AFo7cfxH"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. Bc4 Nf6 4. Qe2 Qe7 5. e5 d5 6. exf6 Qxe2+ 7. Bxe2 { 1-0 Black resigns. } 1-0
+
+
+[Event "Nottingham"]
+[Date "1868.??.??"]
+[White "Stevenson"]
+[Black "Mariotti"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C21"]
+[Opening "Center Game: von der Lasa Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Stevenson - Mariotti"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/UHsNZlIo"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. Bc4 Nf6 4. e5 d5 5. Bb3 Ne4 6. Ne2 Bc5 7. f3 Qh4+ 8. g3 d3 9. gxh4 Bf2+ 10. Kf1 Bh3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "Hickory"]
+[Date "1975.??.??"]
+[White "Wall, Bill"]
+[Black "Davidson, D."]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C22"]
+[Opening "Center Game: Normal Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wall, Bill - Davidson, D."]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/tWH01lh4"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. Qxd4 Nc6 4. Qa4 Qe7 5. Nc3 Nf6 6. Bg5 d5 7. O-O-O dxe4 8. Nxe4 Qxe4 9. Rd8+ Kxd8 10. Qxe4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Sochi"]
+[Date "1950.??.??"]
+[White "Bronstein"]
+[Black "NN"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C22"]
+[Opening "Center Game: Normal Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Bronstein - NN"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/wXakniTt"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. Qxd4 Nc6 4. Qa4 Nf6 5. Nc3 d5 6. Bg5 dxe4 7. Nxe4 Qe7 8. O-O-O Qxe4 9. Rd8+ Kxd8 10. Qxe4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Memo"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C22"]
+[Opening "Center Game: Normal Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Memo - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/VPMzMUpH"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. Qxd4 Nc6 4. Qc3 Bb4 { 0-1 White resigns. } 0-1
+
+
+[Event "Leipzig"]
+[Date "1903.??.??"]
+[White "NN"]
+[Black "Leonhardt"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "C22"]
+[Opening "Center Game: Berger Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "NN - Leonhardt"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/LHifx8gc"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. Qxd4 Nc6 4. Qe3 Nf6 5. Bc4 Ne5 6. Bb3 Bb4+ 7. c3 Bc5 8. Qg3 Bxf2+ 9. Kxf2 Nxe4+ { 0-1 White resigns. } 0-1
+
+
+[Event "Corr."]
+[Date "1949.??.??"]
+[White "Barnett"]
+[Black "Eastwood"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C21"]
+[Opening "Center Game"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Barnett - Eastwood"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/9iuYEGVo"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 exd4 3. Qxd4 Qf6 4. Qe3 Nh6 5. Nc3 Ng4 6. Nd5 Qc6 7. Qf4 d6 8. Bb5 Qxb5 9. Nxc7+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Sambor"]
+[Date "1904.??.??"]
+[White "Sas"]
+[Black "NN"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C20"]
+[Opening "King's Pawn Game: Beyer Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Sas - NN"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/eJlVLWCx"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 d5 3. Nc3 exd4 4. Qxd4 dxe4 5. Nd5 c6 6. Qe5+ Kd7 7. Qf5+ Kd6 8. Bf4+ Kc5 9. b4+ Kd4 10. c3# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "New York"]
+[Date "1890.??.??"]
+[White "Steinitz"]
+[Black "NN"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B07"]
+[Opening "King's Pawn Game: Maróczy Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Steinitz - NN"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/RaajcIAn"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 d6 3. c3 Bd7 4. Bc4 Nf6 5. Qb3 Qe7 6. Qxb7 Bc6 7. Qc8+ Qd8 8. Bxf7+ Ke7 9. Qe6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "Wall, Bill"]
+[Black "Kay"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "C20"]
+[Opening "Center Game"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wall, Bill - Kay"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/GzPl6gIb"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. e4 e5 2. d4 f6 3. dxe5 fxe5 4. Qh5+ g6 5. Qxe5+ Ne7 6. Qxh8 { 1-0 Black resigns. } 1-0
+
+
+[Event "London"]
+[Date "1974.??.??"]
+[White "Harding"]
+[Black "NN"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A00"]
+[Opening "Van Geet Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Dunst Opening (1.Nc3)  | Harding - NN"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/Gq9zzm4p"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. Nc3 d5 2. e4 d4 3. Nd5 f5 4. Bc4 fxe4 5. Qh5+ g6 6. Qe5 c6 7. Nc7+ Kd7 8. Be6# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Corr."]
+[Date "1977.??.??"]
+[White "Moody"]
+[Black "Bender"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A00"]
+[Opening "Van Geet Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Moody - Bender"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/NTQiR7w6"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. Nc3 d5 2. e4 d4 3. Nce2 c5 4. Ng3 e5 5. Nf3 Bg4 6. Bc4 f6 7. Nxe5 Bxd1 8. Bf7+ Ke7 9. Nf5# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "Germany"]
+[Date "1989.??.??"]
+[White "Aasum"]
+[Black "Frenzel"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A00"]
+[Opening "Van Geet Opening: Hector Gambit"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Aasum - Frenzel"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/4uKGGnSq"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. Nc3 d5 2. e4 dxe4 3. Bc4 Nf6 4. f3 Bf5 5. g4 Bg6 6. g5 exf3 7. Qxf3 Qd4 8. Qxb7 Ng4 9. Qxa8 Qf2+ 10. Kd1 Ne3+ 11. dxe3 Bxc2# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "New York"]
+[Date "1959.??.??"]
+[White "Myers"]
+[Black "Savon"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A00"]
+[Opening "Van Geet Opening"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Myers - Savon"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/lYe0lrvB"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. Nc3 d5 2. e4 dxe4 3. Nxe4 Nd7 4. Bc4 Ngf6 5. Ng5 e6 6. Qe2 Be7 7. Nxf7 Kxf7 8. Qxe6+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Corr."]
+[Date "1982.??.??"]
+[White "Van Geet"]
+[Black "Sande"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Van Geet Opening: Grünfeld Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Van Geet - Sande"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/cHS8kcXj"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. Nc3 d5 2. e4 dxe4 3. Nxe4 e5 4. Bc4 Be7 5. Qh5 Nh6 6. d3 { 1-0 Black resigns. } 1-0
+
+
+[Event "South Africa"]
+[Date "1982.??.??"]
+[White "Goldberg"]
+[Black "Lewin"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Van Geet Opening: Grünfeld Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Goldberg - Lewin"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/WWPJmKIe"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. Nc3 d5 2. e4 dxe4 3. Nxe4 e5 4. Bc4 Bf5 5. Qf3 Qd7 6. Ng5 Nc6 7. Bxf7+ Kd8 8. Be6 Bxe6 9. Qxf8+ Qe8 10. Nxe6+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Racine"]
+[Date "1955.??.??"]
+[White "Myers"]
+[Black "Meifert"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "B01"]
+[Opening "Van Geet Opening: Grünfeld Defense"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Myers - Meifert"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/uNEdViHM"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. Nc3 d5 2. e4 dxe4 3. Nxe4 e5 4. Nf3 Bg4 5. h3 Bxf3 6. Qxf3 Be7 7. Bc4 Nh6 8. d3 g5 9. Qh5 Ng8 10. Qxf7+ Kd7 11. Nc5+ { 1-0 Black resigns. } 1-0
+
+
+[Event "Internet"]
+[Date "1996.??.??"]
+[White "MacKid"]
+[Black "Wall, Bill"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "A80"]
+[Opening "Dutch Defense: Raphael Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Dutch Defense (1.d4 f5) | MacKid - Wall, Bill"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/YaxwYoGS"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 f5 2. Nc3 Nf6 3. Nf3 e6 4. e3 Bb4 5. Bb5 c6 6. Ba4 Ne4 7. Qe2 Nxc3 8. bxc3 Bxc3+ { 0-1 White resigns. } 0-1
+
+
+[Event "Mendrisio"]
+[Date "1988.??.??"]
+[White "Vaiser"]
+[Black "Mutzner"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A80"]
+[Opening "Dutch Defense: Raphael Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Vaiser - Mutzner"]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/YQBrtP6U"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 f5 2. Nc3 Nf6 3. Bg5 d5 4. Bxf6 exf6 5. e3 c6 6. Bd3 Qb6 7. a3 Qxb2 8. Na4 { 1-0 Black resigns. } 1-0
+
+
+[Event "Palo Alto"]
+[Date "1989.??.??"]
+[White "Wall, Bill"]
+[Black "McKone, P."]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "A80"]
+[Opening "Dutch Defense: Raphael Variation"]
+[StudyName "700 Opening Traps - Bill Wall PART-3"]
+[ChapterName "Wall, Bill - McKone, P."]
+[ChapterURL "https://lichess.org/study/u8y4ZLDB/UAqUkTCL"]
+[Annotator "https://lichess.org/@/shuvashish76"]
+
+1. d4 f5 2. Nc3 Nf6 3. Bg5 h6 4. Bxf6 exf6 5. e4 Bb4 6. Qh5+ Kf8 7. Bc4 Qe7 8. Ne2 fxe4 9. O-O-O c6 10. Nf4 { 1-0 Black resigns. } 1-0

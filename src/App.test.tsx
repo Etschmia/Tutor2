@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+vi.mock('./chess', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./chess')>();
+  return {
+    ...actual,
+    openingsDb: {
+      isLoaded: false,
+      load: vi.fn().mockResolvedValue(undefined),
+      lookup: vi.fn().mockReturnValue(null),
+      lookupHistory: vi.fn().mockReturnValue(null),
+    },
+    trapsDb: {
+      isLoaded: false,
+      load: vi.fn().mockResolvedValue(undefined),
+      findTraps: vi.fn().mockReturnValue([]),
+    },
+    stockfishClient: {
+      evaluateSafe: vi.fn().mockResolvedValue(null),
+    },
+    lichessExplorer: {
+      getMoves: vi.fn().mockResolvedValue({
+        moves: [],
+        source: 'fallback',
+        poolLabel: '',
+      }),
+    },
+  };
+});
+
+import App from './App';
+
+describe('App integration', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it('renders the calm Lichess desktop layout without a transcript box', () => {
+    render(<App />);
+
+    expect(screen.getByTestId('opening-header')).toBeInTheDocument();
+    expect(screen.getByLabelText('Schachbrett')).toBeInTheDocument();
+    expect(screen.getByLabelText('Züge (Deutsch)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Gespräch starten/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /API-Key \/ Settings/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Transkript/i)).not.toBeInTheDocument();
+  });
+
+  it('opens the Settings modal when starting a session without an API key', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /Gespräch starten/i }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Gemini API-Key/i)).toBeInTheDocument();
+  });
+
+  it('persists the API key strictly in sessionStorage when session mode is chosen', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /API-Key \/ Settings/i }));
+
+    const keyInput = screen.getByLabelText(/Gemini API-Key/i);
+    await user.clear(keyInput);
+    await user.type(keyInput, 'AIza-session-only-key');
+
+    const sessionRadio = screen.getByLabelText(/sessionStorage/i);
+    await user.click(sessionRadio);
+
+    await user.click(screen.getByRole('button', { name: /Speichern/i }));
+
+    expect(window.sessionStorage.getItem('tutor2.apiKey.v1')).toBe('AIza-session-only-key');
+    expect(window.localStorage.getItem('tutor2.apiKey.v1')).toBeNull();
+  });
+
+  it('persists skill level changes across renders', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const advancedRadio = screen.getByLabelText(/Fortgeschritten/i);
+    await user.click(advancedRadio);
+
+    const saved = JSON.parse(window.localStorage.getItem('tutor2.settings.v1') ?? '{}') as {
+      skillLevel?: string;
+    };
+    expect(saved.skillLevel).toBe('advanced');
+  });
+});

@@ -1,0 +1,94 @@
+import { Behavior } from '@google/genai';
+import { describe, expect, it } from 'vitest';
+import {
+  GEMINI_LIVE_MODEL_PRESETS,
+  GEMINI_LIVE_VOICES,
+  supportsNonBlockingTools,
+  supportsThinkingLevel,
+} from '../constants';
+import { buildSystemPrompt } from '../systemPrompt';
+import {
+  BOARD_TOOL_NAMES,
+  buildLiveTools,
+  createBoardToolDeclarations,
+  isBoardToolName,
+} from '../toolDeclarations';
+
+describe('systemPrompt', () => {
+  it('generates distinct German didactic prompts for beginner and advanced levels', () => {
+    const beginner = buildSystemPrompt('beginner');
+    const advanced = buildSystemPrompt('advanced');
+
+    // Both enforce core PLAN.md principles
+    for (const prompt of [beginner, advanced]) {
+      expect(prompt).toContain('Deutsch');
+      expect(prompt).toContain('2 bis 4 Sätze');
+      expect(prompt).toContain('NIEMALS ein Feld');
+      expect(prompt).toContain('highlight_squares');
+      expect(prompt).toContain('draw_arrows');
+      expect(prompt).toContain('demonstrate_line');
+      expect(prompt).toContain('play_move');
+      expect(prompt).toContain('clear_annotations');
+      expect(prompt).toContain('Freies Erkunden');
+      expect(prompt).toContain('Geführtes Repertoire-Training');
+      expect(prompt).toContain('Fallen');
+    }
+
+    // Beginner-specific guidance
+    expect(beginner).toContain('NIVEAU: EINSTEIGER');
+    expect(beginner).toContain('KEINE abstrakten Stockfish-Zahlen');
+    expect(beginner).toContain('Rochade');
+
+    // Advanced-specific guidance
+    expect(advanced).toContain('NIVEAU: FORTGESCHRITTEN');
+    expect(advanced).toContain('Bauernstrukturen');
+    expect(advanced).toContain('Lichess Explorer');
+    expect(advanced).not.toContain('NIVEAU: EINSTEIGER');
+  });
+});
+
+describe('toolDeclarations', () => {
+  it('declares all 5 board tools with NON_BLOCKING behavior by default', () => {
+    const tools = buildLiveTools();
+    expect(tools).toHaveLength(1);
+
+    const declarations = tools[0].functionDeclarations ?? [];
+    expect(declarations.map((d) => d.name)).toEqual(Array.from(BOARD_TOOL_NAMES));
+
+    for (const decl of declarations) {
+      expect(decl.behavior).toBe(Behavior.NON_BLOCKING);
+      expect(isBoardToolName(decl.name ?? '')).toBe(true);
+    }
+    expect(isBoardToolName('unknown_tool')).toBe(false);
+  });
+
+  it('can omit NON_BLOCKING behavior when explicitly disabled', () => {
+    const declarations = createBoardToolDeclarations({ nonBlocking: false });
+    for (const decl of declarations) {
+      expect(decl.behavior).toBeUndefined();
+    }
+  });
+});
+
+describe('live model and voice constants', () => {
+  it('includes gemini-4-live and native audio presets plus standard voices', () => {
+    const ids = GEMINI_LIVE_MODEL_PRESETS.map((m) => m.id);
+    expect(ids).toContain('gemini-2.5-flash-native-audio-preview-12-2025');
+    expect(ids).toContain('gemini-3.1-flash-live-preview');
+    expect(ids).toContain('gemini-4-live');
+
+    const voices = GEMINI_LIVE_VOICES.map((v) => v.name);
+    expect(voices).toEqual(
+      expect.arrayContaining(['Aoede', 'Kore', 'Puck', 'Zephyr', 'Charon', 'Fenrir', 'Leda', 'Orus']),
+    );
+  });
+
+  it('detects thinkingLevel and non-blocking support per model family', () => {
+    expect(supportsThinkingLevel('gemini-4-live')).toBe(true);
+    expect(supportsThinkingLevel('gemini-3.1-flash-live-preview')).toBe(true);
+    expect(supportsThinkingLevel('gemini-2.5-flash-native-audio-preview-12-2025')).toBe(false);
+
+    expect(supportsNonBlockingTools('gemini-4-live')).toBe(true);
+    expect(supportsNonBlockingTools('gemini-2.5-flash-native-audio-preview-12-2025')).toBe(true);
+  });
+});

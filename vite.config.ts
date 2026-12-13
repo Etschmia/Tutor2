@@ -5,6 +5,16 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          chess: ['chess.js', 'react-chessboard'],
+          genai: ['@google/genai'],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

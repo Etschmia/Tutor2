@@ -1,0 +1,42 @@
+# tutor2.martuni.de – Tutor 2 (statischer Vite-SPA-Build, ohne HTTP-Auth)
+# Source of truth: /home/librechat/tutor2/deploy/tutor2.caddy
+# Ziel: /etc/caddy/sites/tutor2.caddy
+tutor2.martuni.de {
+	import noscan
+
+	root * /home/librechat/tutor2/dist
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "microphone=(self)"
+		-Server
+	}
+
+	# Vite-Assets mit Content-Hash können langfristig gecacht werden
+	@immutable path /assets/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	# HTML, AudioWorklet und statische Daten immer revalidieren
+	@revalidate path / /index.html /audio-processor.js
+	header @revalidate Cache-Control "no-cache"
+
+	# Stockfish WASM & Öffnungsdaten sauber ausliefern
+	@staticdata path /stockfish/* /data/*
+	header @staticdata Cache-Control "public, max-age=86400"
+
+	encode zstd gzip
+
+	try_files {path} /index.html
+	file_server
+
+	log {
+		output file /var/log/caddy/tutor2.access.log {
+			mode 640
+			roll_size 10mb
+			roll_keep 5
+			roll_keep_for 90d
+		}
+		format json
+	}
+}
