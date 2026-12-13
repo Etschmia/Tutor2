@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { LiveSessionState, PositionBriefing, ToolExecutor } from './types';
 
@@ -53,6 +53,7 @@ vi.mock('./chess', async (importOriginal) => {
         poolLabel: '',
       }),
     },
+    fetchLichessGame: vi.fn(),
   };
 });
 
@@ -82,7 +83,7 @@ vi.mock('./live', async (importOriginal) => {
   };
 });
 
-import { lichessExplorer } from './chess';
+import { fetchLichessGame, lichessExplorer } from './chess';
 import App from './App';
 
 describe('App integration', () => {
@@ -142,7 +143,8 @@ describe('App integration', () => {
     const sessionRadio = screen.getByLabelText(/sessionStorage/i);
     await user.click(sessionRadio);
 
-    await user.click(screen.getByRole('button', { name: /Speichern/i }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /Speichern/i }));
 
     expect(window.sessionStorage.getItem('tutor2.apiKey.v1')).toBe('AIza-session-only-key');
     expect(window.localStorage.getItem('tutor2.apiKey.v1')).toBeNull();
@@ -202,7 +204,7 @@ describe('App integration', () => {
     const thinkingSelect = screen.getByLabelText(/Thinking-Level/i);
     await user.selectOptions(thinkingSelect, 'LOW');
 
-    await user.click(screen.getByRole('button', { name: /Speichern/i }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Speichern/i }));
 
     const saved = JSON.parse(
       window.localStorage.getItem('tutor2.settings.v1') ?? '{}',
@@ -299,10 +301,167 @@ describe('App integration', () => {
       screen.getByText(/wirken ab dem nächsten Gespräch/i),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Speichern/i }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Speichern/i }));
 
     expect(
       screen.queryByText(/Gespräch nach 10 Min\. Inaktivität automatisch beendet/i),
     ).not.toBeInTheDocument();
+  });
+
+  it('hides Load button when 0 sessions exist, supports Save -> Load -> Delete with confirmation', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    // 0 sessions saved -> Load button must not exist
+    expect(screen.queryByRole('button', { name: /^Laden$/i })).not.toBeInTheDocument();
+
+    // Play 1. e4
+    await user.click(container.querySelector('[data-square="e2"]') as HTMLElement);
+    await user.click(container.querySelector('[data-square="e4"]') as HTMLElement);
+
+    // Save session
+    await user.click(screen.getByRole('button', { name: /Speichern/i }));
+    const nameInput = screen.getByLabelText(/Name der Sitzung/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Meine Italienische Übung');
+    const saveButtons = screen.getAllByRole('button', { name: /Speichern/i });
+    await user.click(saveButtons[saveButtons.length - 1]);
+
+    // Load button now appears
+    expect(screen.getByRole('button', { name: /^Laden$/i })).toBeInTheDocument();
+
+    // Reset board, then load saved session
+    await user.click(screen.getByRole('button', { name: /Neustart/i }));
+    liveMock.sendBoardUpdate.mockClear();
+
+    await user.click(screen.getByRole('button', { name: /^Laden$/i }));
+    await user.click(screen.getByText('Meine Italienische Übung'));
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'load_session',
+          ply: 1,
+        }),
+        { promptTutor: false },
+      );
+    });
+
+    // Delete session with confirmation -> Load button disappears again
+    await user.click(screen.getByRole('button', { name: /^Laden$/i }));
+    await user.click(screen.getByRole('button', { name: /löschen/i }));
+    const confirmBox = screen.getByTestId('delete-session-confirm');
+    expect(within(confirmBox).getByText(/wirklich löschen/i)).toBeInTheDocument();
+    await user.click(within(confirmBox).getByRole('button', { name: /Löschen/i }));
+
+    expect(screen.queryByRole('button', { name: /^Laden$/i })).not.toBeInTheDocument();
+  });
+
+  it('imports a Lichess game at ply 1, enters Ausprobier-Modus on deviation, and restores the original game', async () => {
+    vi.mocked(fetchLichessGame).mockResolvedValueOnce({
+      id: '94acWBXe',
+      url: 'https://lichess.org/94acWBXe',
+      white: { name: 'RitterRunkel', rating: 1450 },
+      black: { name: 'Alexdem51', rating: 1480 },
+      speed: 'rapid',
+      status: 'mate',
+      winner: 'w',
+      movesEn: ['e4', 'e5', 'Nf3', 'Nc6'],
+      analysis: {
+        3: {
+          ply: 3,
+          evalCp: -210,
+          bestUci: 'f1c4',
+          bestSanDe: 'Lc4',
+          variationEn: ['Bc4'],
+          variationDe: ['Lc4'],
+          judgment: {
+            name: 'Blunder',
+            glyph: '??',
+            comment: 'Patzer',
+          },
+        },
+      },
+      userColor: 'b',
+      initialOrientation: 'black',
+    });
+
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    // Open Lichess modal and import game
+    await user.click(screen.getByRole('button', { name: /Lichess/i }));
+    const lichessDialog = screen.getByRole('dialog');
+    const urlInput = within(lichessDialog).getByRole('textbox');
+    await user.type(urlInput, 'https://lichess.org/game/94acWBXe');
+    await user.click(within(lichessDialog).getByRole('button', { name: /Partie laden/i }));
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'load_lichess_game',
+          ply: 1,
+          boardOrientation: 'black',
+        }),
+        { promptTutor: false },
+      );
+    });
+
+    // Blunder glyph is visible on move list
+    expect(screen.getByText('??')).toBeInTheDocument();
+
+    // User deviates on ply 1 by playing 1... d5 instead of 1... e5 -> Ausprobier-Modus
+    liveMock.sendBoardUpdate.mockClear();
+    await user.click(container.querySelector('[data-square="d7"]') as HTMLElement);
+    await user.click(container.querySelector('[data-square="d5"]') as HTMLElement);
+
+    expect(screen.getByText(/Ausprobier-Modus/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Originalpartie wiederherstellen/i })).toBeInTheDocument();
+    // Blunder glyph past branch ply is hidden in side-line mode
+    expect(screen.queryByText('??')).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'user_move',
+          isExploringSideLine: true,
+          sideLineBranchPly: 1,
+        }),
+        { promptTutor: true },
+      );
+    });
+
+    // Restore original Lichess game
+    liveMock.sendBoardUpdate.mockClear();
+    await user.click(screen.getByRole('button', { name: /Originalpartie wiederherstellen/i }));
+
+    expect(screen.queryByText(/Ausprobier-Modus/i)).not.toBeInTheDocument();
+    expect(screen.getByText('??')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'restore_game',
+          ply: 1,
+        }),
+        { promptTutor: false },
+      );
+    });
+  });
+
+  it('persists lichessUsername in SettingsModal', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /API-Key \/ Settings/i }));
+    const settingsDialog = screen.getByRole('dialog');
+    const usernameInput = within(settingsDialog).getByLabelText(/Lichess-Benutzername/i);
+    await user.type(usernameInput, 'RitterRunkel');
+    await user.click(within(settingsDialog).getByRole('button', { name: /Speichern/i }));
+
+    const saved = JSON.parse(window.localStorage.getItem('tutor2.settings.v1') ?? '{}') as {
+      lichessUsername?: string;
+    };
+    expect(saved.lichessUsername).toBe('RitterRunkel');
   });
 });

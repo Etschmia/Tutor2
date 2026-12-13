@@ -1,20 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChessService,
+  buildDefaultSessionName,
   buildPositionBriefing,
   createPositionBriefing,
+  deleteSavedSession,
+  fetchLichessGame,
   lichessExplorer,
+  loadSavedSessions,
   openingsDb,
+  saveSession,
   stockfishClient,
   trapsDb,
 } from './chess';
 import {
   ChessBoardView,
+  LichessImportModal,
   MoveList,
+  SavedSessionsModal,
   SettingsModal,
   VoiceControls,
 } from './components';
-import type { ModelPresetOption } from './components';
+import type { ModelPresetOption, MoveAnnotationBadge } from './components';
 import { GEMINI_LIVE_MODEL_PRESETS, useLiveSession } from './live';
 import { DEFAULT_LIVE_SETTINGS } from './types';
 import type {
@@ -24,9 +31,11 @@ import type {
   DemonstrateLineRequest,
   LiveSettings,
   LiveThinkingLevel,
+  LoadedLichessGame,
   MoveRecord,
   OpeningInfo,
   PositionBriefing,
+  SavedSession,
   SkillLevel,
   StockfishEval,
   ToolName,
@@ -50,6 +59,7 @@ interface PersistedPreferences {
   skillLevel?: LiveSettings['skillLevel'];
   inactivityMinutes?: LiveSettings['inactivityMinutes'];
   explorerRatings?: LiveSettings['explorerRatings'];
+  lichessUsername?: LiveSettings['lichessUsername'];
 }
 
 function safeStorageGet(storage: Storage | undefined, key: string): string | null {
@@ -164,6 +174,10 @@ function loadInitialSettings(): LiveSettings {
     inactivityMinutes,
     explorerRatings,
     lichessToken,
+    lichessUsername:
+      typeof parsed.lichessUsername === 'string'
+        ? parsed.lichessUsername.trim()
+        : DEFAULT_LIVE_SETTINGS.lichessUsername,
   };
 
   if (wasDeprecatedModel) {
@@ -184,6 +198,7 @@ function persistSettings(next: LiveSettings): void {
     skillLevel: next.skillLevel,
     inactivityMinutes: next.inactivityMinutes,
     explorerRatings: next.explorerRatings,
+    lichessUsername: next.lichessUsername.trim(),
   };
   safeStorageSet(window.localStorage, SETTINGS_STORAGE_KEY, JSON.stringify(prefs));
 
@@ -252,16 +267,24 @@ function buildQuickBriefing(
   options?: {
     reason?: BriefingReason;
     boardOrientation?: BoardOrientation;
+    lichessGame?: LoadedLichessGame | null;
+    isExploringSideLine?: boolean;
+    sideLineBranchPly?: number;
   },
 ): PositionBriefing {
   const activeHistory = chess.getActiveHistory();
   const status = chess.getGameStatus();
   const fen = chess.getFen();
+  const ply = chess.getPly();
+  const lichessGame = options?.lichessGame ?? undefined;
+  const isExploringSideLine = Boolean(options?.isExploringSideLine);
+  const currentLichessAnalysis =
+    lichessGame && !isExploringSideLine ? lichessGame.analysis[ply] : undefined;
 
   return createPositionBriefing({
     fen,
     turn: chess.getTurn(),
-    ply: chess.getPly(),
+    ply,
     lastMove: chess.getLastMove(),
     historySanDe: activeHistory.map((m) => m.sanDe),
     historySanEn: activeHistory.map((m) => m.sanEn),
@@ -274,6 +297,10 @@ function buildQuickBriefing(
     skillLevel,
     reason: options?.reason,
     boardOrientation: options?.boardOrientation,
+    lichessGame,
+    currentLichessAnalysis,
+    isExploringSideLine: isExploringSideLine || undefined,
+    sideLineBranchPly: isExploringSideLine ? options?.sideLineBranchPly : undefined,
     isCheck: status.isCheck,
     isCheckmate: status.isCheckmate,
     isStalemate: status.isStalemate,
@@ -320,6 +347,25 @@ export function App() {
     useState<DemonstrateLineRequest | null>(null);
   const [inactivityNotice, setInactivityNotice] = useState<string | null>(null);
 
+  // Saved sessions & Lichess import state
+  const [savedSessions, setSavedSessions] = useState<SavedSession[]>(() =>
+    loadSavedSessions(),
+  );
+  const [sessionModalMode, setSessionModalMode] = useState<
+    'save' | 'load' | null
+  >(null);
+  const [isLichessModalOpen, setIsLichessModalOpen] = useState(false);
+  const [isLichessLoading, setIsLichessLoading] = useState(false);
+  const [lichessError, setLichessError] = useState<string | null>(null);
+
+  // Loaded Lichess game & temporary side-line ("Ausprobier-Modus") state
+  const [loadedLichessGame, setLoadedLichessGame] =
+    useState<LoadedLichessGame | null>(null);
+  const [isExploringSideLine, setIsExploringSideLine] = useState(false);
+  const [sideLineBranchPly, setSideLineBranchPly] = useState<
+    number | undefined
+  >(undefined);
+
   const [latestBriefing, setLatestBriefing] = useState<PositionBriefing>(() =>
     buildQuickBriefing(chessRef.current, settings.skillLevel, {
       reason: 'session_start',
@@ -332,6 +378,17 @@ export function App() {
 
   const orientationRef = useRef<BoardOrientation>(orientation);
   orientationRef.current = orientation;
+
+  const loadedLichessGameRef = useRef<LoadedLichessGame | null>(
+    loadedLichessGame,
+  );
+  loadedLichessGameRef.current = loadedLichessGame;
+
+  const isExploringSideLineRef = useRef(isExploringSideLine);
+  isExploringSideLineRef.current = isExploringSideLine;
+
+  const sideLineBranchPlyRef = useRef<number | undefined>(sideLineBranchPly);
+  sideLineBranchPlyRef.current = sideLineBranchPly;
 
   const isPreviewActiveRef = useRef(false);
   const evalByFenRef = useRef<Map<string, StockfishEval>>(new Map());
@@ -373,11 +430,17 @@ export function App() {
       const targetFen = chess.getFen();
       const currentSettings = settingsRef.current;
       const boardOrientation = orientationRef.current;
+      const activeLichessGame = loadedLichessGameRef.current ?? undefined;
+      const exploringSideLine = isExploringSideLineRef.current;
+      const branchPly = sideLineBranchPlyRef.current;
 
       // Immediately update the synchronous local briefing so connect() always has fresh context
       const quick = buildQuickBriefing(chess, currentSettings.skillLevel, {
         reason: options.reason,
         boardOrientation,
+        lichessGame: activeLichessGame,
+        isExploringSideLine: exploringSideLine,
+        sideLineBranchPly: branchPly,
       });
       setLatestBriefing(quick);
 
@@ -413,6 +476,9 @@ export function App() {
             onStockfishEval: cacheStockfishEval,
             reason: options.reason,
             boardOrientation,
+            lichessGame: activeLichessGame,
+            isExploringSideLine: exploringSideLine || undefined,
+            sideLineBranchPly: exploringSideLine ? branchPly : undefined,
             signal: controller.signal,
           },
         );
@@ -477,6 +543,7 @@ export function App() {
   const handleExecuteTool = useCallback(
     (name: ToolName, args: Record<string, unknown>) => {
       const previousFen = chessRef.current.getFen();
+      const prevPly = chessRef.current.getPly();
       const result = chessRef.current.executeTool(name, args);
 
       if (result.ok) {
@@ -487,6 +554,18 @@ export function App() {
         }
 
         if (result.playedMove) {
+          const activeLichess = loadedLichessGameRef.current;
+          if (
+            activeLichess &&
+            !isExploringSideLineRef.current &&
+            result.playedMove.sanEn !== activeLichess.movesEn[prevPly]
+          ) {
+            isExploringSideLineRef.current = true;
+            sideLineBranchPlyRef.current = prevPly;
+            setIsExploringSideLine(true);
+            setSideLineBranchPly(prevPly);
+          }
+
           isPreviewActiveRef.current = false;
           setDemonstration(null);
           setAnnotations({ highlights: [], arrows: [] });
@@ -538,6 +617,7 @@ export function App() {
     (from: string, to: string, promotion?: string): boolean => {
       const chess = chessRef.current;
       const previousFen = chess.getFen();
+      const prevPly = chess.getPly();
       const validPromo =
         promotion === 'q' ||
         promotion === 'r' ||
@@ -548,6 +628,18 @@ export function App() {
 
       const played = chess.playMove({ from, to, promotion: validPromo });
       if (!played) return false;
+
+      const activeLichess = loadedLichessGameRef.current;
+      if (
+        activeLichess &&
+        !isExploringSideLineRef.current &&
+        played.sanEn !== activeLichess.movesEn[prevPly]
+      ) {
+        isExploringSideLineRef.current = true;
+        sideLineBranchPlyRef.current = prevPly;
+        setIsExploringSideLine(true);
+        setSideLineBranchPly(prevPly);
+      }
 
       chess.clearAnnotations();
       isPreviewActiveRef.current = false;
@@ -626,6 +718,12 @@ export function App() {
   const handleReset = useCallback(() => {
     const chess = chessRef.current;
     chess.reset();
+    loadedLichessGameRef.current = null;
+    isExploringSideLineRef.current = false;
+    sideLineBranchPlyRef.current = undefined;
+    setLoadedLichessGame(null);
+    setIsExploringSideLine(false);
+    setSideLineBranchPly(undefined);
     isPreviewActiveRef.current = false;
     setAnnotations({ highlights: [], arrows: [] });
     setPreviewAnnotations({ highlights: [], arrows: [] });
@@ -638,6 +736,151 @@ export function App() {
       promptTutor: false,
     });
   }, [runBackgroundBriefing, syncBoardFromService]);
+
+  const handleRestoreOriginalGame = useCallback(() => {
+    const game = loadedLichessGameRef.current;
+    if (!game) return;
+
+    const chess = chessRef.current;
+    const branchPly = sideLineBranchPlyRef.current;
+    const targetPly =
+      branchPly !== undefined
+        ? Math.min(branchPly, game.movesEn.length)
+        : game.movesEn.length > 0
+          ? 1
+          : 0;
+
+    chess.loadMoves(game.movesEn, targetPly);
+    isExploringSideLineRef.current = false;
+    sideLineBranchPlyRef.current = undefined;
+    setIsExploringSideLine(false);
+    setSideLineBranchPly(undefined);
+    isPreviewActiveRef.current = false;
+    setAnnotations({ highlights: [], arrows: [] });
+    setPreviewAnnotations({ highlights: [], arrows: [] });
+    setDemonstration(null);
+    syncBoardFromService();
+    void runBackgroundBriefing({
+      notifyLive: true,
+      reason: 'restore_game',
+      previousFen: null,
+      promptTutor: false,
+    });
+  }, [runBackgroundBriefing, syncBoardFromService]);
+
+  const handleSaveSession = useCallback(
+    (name: string) => {
+      const chess = chessRef.current;
+      const historyMovesEn = chess.getHistory().map((m) => m.sanEn);
+      const openingLabel = openingsDb.isLoaded
+        ? openingsDb.lookupHistory(chess.getActiveFens())?.nameDe
+        : undefined;
+      const attachLichess =
+        loadedLichessGameRef.current && !isExploringSideLineRef.current
+          ? loadedLichessGameRef.current
+          : undefined;
+
+      saveSession({
+        name,
+        movesEn: historyMovesEn,
+        currentPly: chess.getPly(),
+        boardOrientation: orientationRef.current,
+        openingLabel,
+        lichessGame: attachLichess,
+      });
+      setSavedSessions(loadSavedSessions());
+      setSessionModalMode(null);
+    },
+    [],
+  );
+
+  const handleLoadSession = useCallback(
+    (session: SavedSession) => {
+      const chess = chessRef.current;
+      chess.loadMoves(session.movesEn, session.currentPly);
+
+      orientationRef.current = session.boardOrientation;
+      setOrientation(session.boardOrientation);
+
+      const nextLichess = session.lichessGame ?? null;
+      loadedLichessGameRef.current = nextLichess;
+      isExploringSideLineRef.current = false;
+      sideLineBranchPlyRef.current = undefined;
+      setLoadedLichessGame(nextLichess);
+      setIsExploringSideLine(false);
+      setSideLineBranchPly(undefined);
+
+      isPreviewActiveRef.current = false;
+      setAnnotations({ highlights: [], arrows: [] });
+      setPreviewAnnotations({ highlights: [], arrows: [] });
+      setDemonstration(null);
+      setSessionModalMode(null);
+      syncBoardFromService();
+      void runBackgroundBriefing({
+        notifyLive: true,
+        reason: 'load_session',
+        previousFen: null,
+        promptTutor: false,
+      });
+    },
+    [runBackgroundBriefing, syncBoardFromService],
+  );
+
+  const handleDeleteSession = useCallback((sessionId: string) => {
+    const next = deleteSavedSession(sessionId);
+    setSavedSessions(next);
+    if (next.length === 0) {
+      setSessionModalMode(null);
+    }
+  }, []);
+
+  const handleImportLichessGame = useCallback(
+    async (url: string) => {
+      setIsLichessLoading(true);
+      setLichessError(null);
+      try {
+        const game = await fetchLichessGame(url, {
+          lichessUsername: settingsRef.current.lichessUsername || undefined,
+        });
+
+        const chess = chessRef.current;
+        const startPly = game.movesEn.length > 0 ? 1 : 0;
+        chess.loadMoves(game.movesEn, startPly);
+
+        orientationRef.current = game.initialOrientation;
+        setOrientation(game.initialOrientation);
+
+        loadedLichessGameRef.current = game;
+        isExploringSideLineRef.current = false;
+        sideLineBranchPlyRef.current = undefined;
+        setLoadedLichessGame(game);
+        setIsExploringSideLine(false);
+        setSideLineBranchPly(undefined);
+
+        isPreviewActiveRef.current = false;
+        setAnnotations({ highlights: [], arrows: [] });
+        setPreviewAnnotations({ highlights: [], arrows: [] });
+        setDemonstration(null);
+        setIsLichessModalOpen(false);
+        syncBoardFromService();
+        void runBackgroundBriefing({
+          notifyLive: true,
+          reason: 'load_lichess_game',
+          previousFen: null,
+          promptTutor: false,
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Die Lichess-Partie konnte nicht geladen werden.';
+        setLichessError(message);
+      } finally {
+        setIsLichessLoading(false);
+      }
+    },
+    [runBackgroundBriefing, syncBoardFromService],
+  );
 
   const handleFlipOrientation = useCallback(() => {
     const next: BoardOrientation =
@@ -662,9 +905,12 @@ export function App() {
     setPreviewAnnotations({ highlights: [], arrows: [] });
   }, []);
 
+  const isAnyModalOpen =
+    isSettingsOpen || sessionModalMode !== null || isLichessModalOpen;
+
   // Keyboard navigation for history (ArrowLeft / ArrowRight)
   useEffect(() => {
-    if (isSettingsOpen) return;
+    if (isAnyModalOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -685,7 +931,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSettingsOpen, handleBack, handleForward]);
+  }, [isAnyModalOpen, handleBack, handleForward]);
 
   // Settings & Live session actions
   const handleStartSession = useCallback(() => {
@@ -749,6 +995,38 @@ export function App() {
     live.state.status === 'connecting' ||
     live.state.status === 'reconnecting';
 
+  const moveAnnotations = useMemo<
+    Record<number, MoveAnnotationBadge> | undefined
+  >(() => {
+    if (!loadedLichessGame) return undefined;
+    const map: Record<number, MoveAnnotationBadge> = {};
+    for (const entry of Object.values(loadedLichessGame.analysis)) {
+      if (!entry.judgment) continue;
+      if (
+        isExploringSideLine &&
+        sideLineBranchPly !== undefined &&
+        entry.ply > sideLineBranchPly
+      ) {
+        continue;
+      }
+      map[entry.ply] = {
+        glyph: entry.judgment.glyph,
+        name: entry.judgment.name,
+      };
+    }
+    return Object.keys(map).length > 0 ? map : undefined;
+  }, [loadedLichessGame, isExploringSideLine, sideLineBranchPly]);
+
+  const defaultSaveSessionName = useMemo(
+    () =>
+      buildDefaultSessionName(
+        board.opening?.nameDe ?? null,
+        board.currentPly,
+        isExploringSideLine ? null : loadedLichessGame,
+      ),
+    [board.opening?.nameDe, board.currentPly, isExploringSideLine, loadedLichessGame],
+  );
+
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#262421] text-[#e5e2dc] flex items-center justify-center p-4 lg:p-6">
       <main className="w-full max-w-[1100px] lg:h-full min-h-0 flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-5 lg:gap-6">
@@ -771,10 +1049,21 @@ export function App() {
             onFlipOrientation={handleFlipOrientation}
             canGoBack={board.canUndo}
             canGoForward={board.canRedo}
-            canReset={board.history.length > 0}
+            canReset={board.history.length > 0 || loadedLichessGame !== null}
             isCheck={board.isCheck}
             isCheckmate={board.isCheckmate}
             isStalemate={board.isStalemate}
+            savedSessionsCount={savedSessions.length}
+            onOpenSaveSession={() => setSessionModalMode('save')}
+            onOpenLoadSession={() => setSessionModalMode('load')}
+            onOpenLichessImport={() => {
+              setLichessError(null);
+              setIsLichessModalOpen(true);
+            }}
+            loadedLichessGame={loadedLichessGame}
+            isExploringSideLine={isExploringSideLine}
+            sideLineBranchPly={sideLineBranchPly}
+            onRestoreOriginalGame={handleRestoreOriginalGame}
           />
         </div>
 
@@ -784,7 +1073,7 @@ export function App() {
             session={sessionForUi}
             skillLevel={settings.skillLevel}
             hasApiKey={hasApiKey}
-            isModalOpen={isSettingsOpen}
+            isModalOpen={isAnyModalOpen}
             onStartSession={handleStartSession}
             onStopSession={handleStopSession}
             onToggleMicMute={live.toggleMicMute}
@@ -796,6 +1085,7 @@ export function App() {
               moves={board.history}
               currentPly={board.currentPly}
               onSelectPly={handleSelectPly}
+              moveAnnotations={moveAnnotations}
             />
           </VoiceControls>
         </div>
@@ -808,6 +1098,30 @@ export function App() {
         onSave={handleSaveSettings}
         onClose={() => setIsSettingsOpen(false)}
         modelPresets={MODEL_PRESETS}
+      />
+
+      <SavedSessionsModal
+        isOpen={sessionModalMode !== null}
+        mode={sessionModalMode ?? 'load'}
+        sessions={savedSessions}
+        defaultName={defaultSaveSessionName}
+        onSaveSession={handleSaveSession}
+        onLoadSession={handleLoadSession}
+        onDeleteSession={handleDeleteSession}
+        onClose={() => setSessionModalMode(null)}
+      />
+
+      <LichessImportModal
+        isOpen={isLichessModalOpen}
+        isLoading={isLichessLoading}
+        error={lichessError}
+        onImport={handleImportLichessGame}
+        onClose={() => {
+          if (!isLichessLoading) {
+            setIsLichessModalOpen(false);
+            setLichessError(null);
+          }
+        }}
       />
     </div>
   );
