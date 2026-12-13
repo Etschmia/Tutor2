@@ -403,7 +403,7 @@ describe('App integration', () => {
           ply: 1,
           boardOrientation: 'black',
         }),
-        { promptTutor: false },
+        { promptTutor: true },
       );
     });
 
@@ -463,5 +463,139 @@ describe('App integration', () => {
       lichessUsername?: string;
     };
     expect(saved.lichessUsername).toBe('RitterRunkel');
+  });
+
+  it('derives sideLineBranchPly dynamically on earlier re-branch, preserves loadedLichessGame on save, and honors URL #ply (R7, R11, R12)', async () => {
+    vi.mocked(fetchLichessGame).mockResolvedValueOnce({
+      id: '94acWBXe',
+      url: 'https://lichess.org/94acWBXe',
+      white: { name: 'RitterRunkel', rating: 1450 },
+      black: { name: 'Alexdem51', rating: 1480 },
+      movesEn: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'],
+      analysis: {
+        2: {
+          ply: 2,
+          judgment: { name: 'Inaccuracy', glyph: '?!', comment: 'Ungenau' },
+        },
+        4: {
+          ply: 4,
+          judgment: { name: 'Blunder', glyph: '??', comment: 'Patzer' },
+        },
+      },
+      initialOrientation: 'white',
+      initialPly: 4,
+    });
+
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    // Import game with initialPly: 4 (R12)
+    await user.click(screen.getByRole('button', { name: /Lichess/i }));
+    const lichessDialog = screen.getByRole('dialog');
+    await user.type(within(lichessDialog).getByRole('textbox'), 'https://lichess.org/94acWBXe#4');
+    await user.click(within(lichessDialog).getByRole('button', { name: /Partie laden/i }));
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ reason: 'load_lichess_game', ply: 4 }),
+        { promptTutor: true },
+      );
+    });
+    expect(screen.getByText('?!')).toBeInTheDocument();
+    expect(screen.getByText('??')).toBeInTheDocument();
+
+    // First deviation at ply 4: play 3. d3 instead of 3. Bc4
+    await user.click(container.querySelector('[data-square="d2"]') as HTMLElement);
+    await user.click(container.querySelector('[data-square="d3"]') as HTMLElement);
+    expect(screen.getByText(/Abweichung ab Zug 3/i)).toBeInTheDocument();
+
+    // Jump back to ply 1 (before branch) -> leaves Ausprobier-Modus, Lichess analysis active again
+    await user.click(screen.getByRole('button', { name: /Zug 1 Weiß: e4/i }));
+    expect(screen.queryByText(/Ausprobier-Modus/i)).not.toBeInTheDocument();
+
+    // Re-branch EARLIER at ply 1: play 1... c5 instead of 1... e5 -> branchPly updates to 1!
+    await user.click(container.querySelector('[data-square="c7"]') as HTMLElement);
+    await user.click(container.querySelector('[data-square="c5"]') as HTMLElement);
+    expect(screen.getByText(/Abweichung ab Zug 1/i)).toBeInTheDocument();
+    // Stale glyph on ply 2 (which belonged to 1... e5) MUST disappear!
+    expect(screen.queryByText('?!')).not.toBeInTheDocument();
+
+    // Save during Ausprobier-Modus -> loadedLichessGame must still be preserved (R11)
+    await user.click(screen.getByRole('button', { name: /^Speichern$/i }));
+    const saveDialog = screen.getByRole('dialog');
+    await user.click(within(saveDialog).getByRole('button', { name: /Speichern/i }));
+
+    const storedSessions = JSON.parse(
+      window.localStorage.getItem('tutor2.savedSessions.v1') ?? '[]',
+    ) as Array<{ lichessGame?: { id: string } }>;
+    expect(storedSessions[0]?.lichessGame?.id).toBe('94acWBXe');
+  });
+
+  it('keeps Save modal open and displays German error when storage write fails (R11)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const storageTarget =
+      typeof Storage !== 'undefined' && window.localStorage instanceof Storage
+        ? Storage.prototype
+        : window.localStorage;
+    const setItemSpy = vi.spyOn(storageTarget, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+
+    try {
+      await user.click(screen.getByRole('button', { name: /^Speichern$/i }));
+      const saveDialog = screen.getByRole('dialog');
+      await user.click(within(saveDialog).getByRole('button', { name: /Speichern/i }));
+
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.getByTestId('save-session-error')).toBeInTheDocument();
+    } finally {
+      setItemSpy.mockRestore();
+    }
+  });
+
+  it('aborts in-flight Lichess fetch immediately when user clicks Abbrechen (R13)', async () => {
+    let capturedSignal: AbortSignal | undefined;
+    vi.mocked(fetchLichessGame).mockImplementationOnce(
+      (_url, opts) =>
+        new Promise((_resolve, reject) => {
+          capturedSignal = opts?.signal;
+          opts?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        }),
+    );
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /Lichess/i }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByRole('textbox'), 'https://lichess.org/94acWBXe');
+    await user.click(within(dialog).getByRole('button', { name: /Partie laden/i }));
+
+    const cancelBtn = within(dialog).getByRole('button', { name: /Abbrechen/i });
+    expect(cancelBtn).not.toBeDisabled();
+    await user.click(cancelBtn);
+
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('sends lightweight flip_board reason on board flip without cancelling pending user move (R8)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    liveMock.sendBoardUpdate.mockClear();
+    await user.click(screen.getByRole('button', { name: /Drehen/i }));
+
+    expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reason: 'flip_board',
+        boardOrientation: 'black',
+      }),
+      { promptTutor: false },
+    );
   });
 });
