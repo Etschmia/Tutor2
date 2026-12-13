@@ -13,13 +13,14 @@ import {
   type LiveServerMessage,
 } from '@google/genai';
 import type { PositionBriefing, SkillLevel } from '../types/chess';
-import type { LiveConnectionStatus, LiveSettings } from '../types/live';
+import type { LiveConnectionStatus, LiveSettings, LiveThinkingLevel } from '../types/live';
 import type { ToolExecutionResult, ToolExecutor } from '../types/tools';
 import { AudioCapture, type AudioCaptureCallbacks, type AudioCaptureOptions } from './audioCapture';
 import { AudioPlayback, type AudioPlaybackOptions } from './audioPlayback';
 import {
   AUDIO_INPUT_MIME_TYPE,
   DEFAULT_INACTIVITY_MINUTES,
+  DEFAULT_LIVE_MODEL,
   SPEECH_RMS_THRESHOLD,
   USER_SPEAKING_HOLD_MS,
   supportsNonBlockingTools,
@@ -79,7 +80,7 @@ export interface GeminiLiveClientCallbacks {
 export interface GeminiLiveClientOptions {
   toolExecutor: ToolExecutor;
   callbacks?: GeminiLiveClientCallbacks;
-  /** Thinking level for models that support `thinkingConfig` (default `ThinkingLevel.MINIMAL`) */
+  /** Default thinking level fallback if `settings.thinkingLevel` is omitted (default `ThinkingLevel.MINIMAL`) */
   thinkingLevel?: ThinkingLevel;
   /** Injectable Live API connector (defaults to `@google/genai` `GoogleGenAI.live.connect`) */
   connectSession?: LiveConnectFn;
@@ -187,7 +188,7 @@ function formatCloseReason(event: CloseEvent): string {
 export class GeminiLiveClient {
   private readonly toolExecutor: ToolExecutor;
   private readonly callbacks: GeminiLiveClientCallbacks;
-  private readonly thinkingLevel: ThinkingLevel;
+  private readonly defaultThinkingLevel: ThinkingLevel;
   private readonly connectSessionFn: LiveConnectFn;
   private readonly createAudioCaptureFn: (
     callbacks: AudioCaptureCallbacks,
@@ -202,6 +203,7 @@ export class GeminiLiveClient {
 
   private status: LiveConnectionStatus = 'disconnected';
   private activeModel = '';
+  private activeThinkingLevel: ThinkingLevel = ThinkingLevel.MINIMAL;
   private inactivityMinutes = DEFAULT_INACTIVITY_MINUTES;
   private micMuted = false;
   private tutorMuted = false;
@@ -217,7 +219,8 @@ export class GeminiLiveClient {
   constructor(options: GeminiLiveClientOptions) {
     this.toolExecutor = options.toolExecutor;
     this.callbacks = options.callbacks ?? {};
-    this.thinkingLevel = options.thinkingLevel ?? ThinkingLevel.MINIMAL;
+    this.defaultThinkingLevel = options.thinkingLevel ?? ThinkingLevel.MINIMAL;
+    this.activeThinkingLevel = this.defaultThinkingLevel;
     this.connectSessionFn = options.connectSession ?? defaultConnectSession;
     this.createAudioCaptureFn =
       options.createAudioCapture ?? ((cb, opt) => new AudioCapture(cb, opt));
@@ -249,7 +252,8 @@ export class GeminiLiveClient {
     await this.disconnect();
 
     const myConnectionId = ++this.connectionId;
-    this.activeModel = settings.model.trim() || 'gemini-2.5-flash-native-audio-preview-12-2025';
+    this.activeModel = settings.model.trim() || DEFAULT_LIVE_MODEL;
+    this.activeThinkingLevel = this.resolveThinkingLevel(settings.thinkingLevel);
     this.inactivityMinutes =
       typeof settings.inactivityMinutes === 'number' && Number.isFinite(settings.inactivityMinutes)
         ? Math.max(0, settings.inactivityMinutes)
@@ -520,22 +524,36 @@ export class GeminiLiveClient {
 
     if (supportsThinkingLevel(model)) {
       config.thinkingConfig = {
-        thinkingLevel: this.thinkingLevel,
+        thinkingLevel: this.activeThinkingLevel,
       };
     }
 
     return config;
   }
 
+  private resolveThinkingLevel(level?: LiveThinkingLevel): ThinkingLevel {
+    if (level === 'LOW') {
+      return ThinkingLevel.LOW;
+    }
+    if (level === 'MINIMAL') {
+      return ThinkingLevel.MINIMAL;
+    }
+    return this.defaultThinkingLevel;
+  }
+
+  /**
+   * Gemini 4 Live supports `Behavior.NON_BLOCKING` for both MINIMAL and LOW thinking levels,
+   * but `FunctionResponse.scheduling` (`SILENT` / `WHEN_IDLE`) is only accepted when thinking
+   * is MINIMAL (or unspecified) and must be omitted for LOW/MEDIUM/HIGH background reasoning.
+   */
   private shouldUseResponseScheduling(): boolean {
     if (!supportsNonBlockingTools(this.activeModel)) {
       return false;
     }
     if (supportsThinkingLevel(this.activeModel)) {
-      // Gemini 4 Live only supports FunctionResponseScheduling at MINIMAL / unspecified thinking level
       return (
-        this.thinkingLevel === ThinkingLevel.MINIMAL ||
-        this.thinkingLevel === ThinkingLevel.THINKING_LEVEL_UNSPECIFIED
+        this.activeThinkingLevel === ThinkingLevel.MINIMAL ||
+        this.activeThinkingLevel === ThinkingLevel.THINKING_LEVEL_UNSPECIFIED
       );
     }
     return true;

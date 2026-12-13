@@ -71,11 +71,11 @@ describe('toolDeclarations', () => {
 });
 
 describe('live model and voice constants', () => {
-  it('includes gemini-4-live and native audio presets plus standard voices', () => {
+  it('defaults to gemini-4-live first, removes deprecated 2.5 preset, and includes standard voices', () => {
     const ids = GEMINI_LIVE_MODEL_PRESETS.map((m) => m.id);
-    expect(ids).toContain('gemini-2.5-flash-native-audio-preview-12-2025');
-    expect(ids).toContain('gemini-3.1-flash-live-preview');
-    expect(ids).toContain('gemini-4-live');
+    expect(ids).toEqual(['gemini-4-live', 'gemini-3.1-flash-live-preview']);
+    expect(GEMINI_LIVE_MODEL_PRESETS[0].label).toBe('Gemini 4 Live (Standard)');
+    expect(ids).not.toContain('gemini-2.5-flash-native-audio-preview-12-2025');
 
     const voices = GEMINI_LIVE_VOICES.map((v) => v.name);
     expect(voices).toEqual(
@@ -86,9 +86,9 @@ describe('live model and voice constants', () => {
   it('detects thinkingLevel and non-blocking support per model family', () => {
     expect(supportsThinkingLevel('gemini-4-live')).toBe(true);
     expect(supportsThinkingLevel('gemini-3.1-flash-live-preview')).toBe(true);
-    expect(supportsThinkingLevel('gemini-2.5-flash-native-audio-preview-12-2025')).toBe(false);
+    expect(supportsThinkingLevel('custom-legacy-audio-model')).toBe(false);
 
     expect(supportsNonBlockingTools('gemini-4-live')).toBe(true);
-    expect(supportsNonBlockingTools('gemini-2.5-flash-native-audio-preview-12-2025')).toBe(true);
+    expect(supportsNonBlockingTools('gemini-3.1-flash-live-preview')).toBe(true);
   });
 });

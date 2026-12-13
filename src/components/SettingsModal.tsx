@@ -6,6 +6,7 @@ import type {
   ExplorerRatingPreset,
   GeminiVoiceName,
   LiveSettings,
+  LiveThinkingLevel,
 } from '../types';
 
 export interface ModelPresetOption {
@@ -28,21 +29,21 @@ export interface SettingsModalProps {
 
 export const DEFAULT_MODEL_PRESETS: ModelPresetOption[] = [
   {
-    id: 'gemini-2.5-flash-native-audio-preview-12-2025',
-    label: 'Gemini 2.5 Flash Native Audio (12-2025 · Standard)',
-  },
-  {
-    id: 'gemini-2.5-flash-native-audio-preview-09-2025',
-    label: 'Gemini 2.5 Flash Native Audio (09-2025)',
-  },
-  {
-    id: 'gemini-live-2.5-flash-preview',
-    label: 'Gemini Live 2.5 Flash Preview',
-  },
-  {
     id: 'gemini-4-live',
-    label: 'Gemini 4 Live',
+    label: 'Gemini 4 Live (Standard)',
   },
+  {
+    id: 'gemini-3.1-flash-live-preview',
+    label: 'Gemini 3.1 Flash Live Preview',
+  },
+];
+
+const THINKING_LEVEL_OPTIONS: Array<{
+  value: LiveThinkingLevel;
+  label: string;
+}> = [
+  { value: 'MINIMAL', label: 'MINIMAL – Schnellste Antwort (Standard)' },
+  { value: 'LOW', label: 'LOW – Etwas tieferes Nachdenken' },
 ];
 
 const VOICE_OPTIONS: Array<{ value: GeminiVoiceName; label: string }> = [
@@ -119,6 +120,7 @@ export function SettingsModal({
       ...draft,
       apiKey: draft.apiKey.trim(),
       model: cleanedModel,
+      thinkingLevel: draft.thinkingLevel === 'LOW' ? 'LOW' : 'MINIMAL',
       inactivityMinutes: cleanedMinutes,
       lichessToken: draft.lichessToken.trim(),
     });
@@ -368,6 +370,36 @@ export function SettingsModal({
                   />
                 </div>
               ) : null}
+            </div>
+
+            {/* Thinking-Level Selector */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="settings-thinking-level"
+                className="block text-sm font-bold text-[#e5e2dc]"
+              >
+                Thinking-Level
+              </label>
+              <select
+                id="settings-thinking-level"
+                value={draft.thinkingLevel}
+                onChange={(event) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    thinkingLevel: event.target.value as LiveThinkingLevel,
+                  }))
+                }
+                className="w-full rounded-md border border-[#3d3a35] bg-[#211f1d] px-3 py-2 text-sm text-[#e5e2dc] focus:border-[#769656] focus:outline-none"
+              >
+                {THINKING_LEVEL_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-[#9e9b95]">
+                Steuert die Denktiefe bei Live-Modellen (z. B. Gemini 4 Live).
+              </p>
             </div>
 
             {/* Optional Lichess Opening Explorer */}

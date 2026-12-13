@@ -1,4 +1,4 @@
-import type { LiveCallbacks, LiveServerMessage } from '@google/genai';
+import { ThinkingLevel, type LiveCallbacks, type LiveServerMessage } from '@google/genai';
 import { StrictMode, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -101,6 +101,14 @@ describe('useLiveSession', () => {
       await result.current.connect();
     });
     expect(result.current.state.status).toBe('connected');
+    expect(deps.connectSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'gemini-4-live',
+        config: expect.objectContaining({
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+        }),
+      }),
+    );
 
     act(() => {
       deps.emitServer({ setupComplete: {} });

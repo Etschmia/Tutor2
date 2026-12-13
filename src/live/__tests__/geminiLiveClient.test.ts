@@ -1,4 +1,5 @@
 import {
+  Behavior,
   FunctionResponseScheduling,
   Modality,
   ThinkingLevel,
@@ -175,7 +176,8 @@ const VALID_SETTINGS: LiveSettings = {
   ...DEFAULT_LIVE_SETTINGS,
   apiKey: 'AIza-test-key-123',
   voice: 'Aoede',
-  model: 'gemini-2.5-flash-native-audio-preview-12-2025',
+  model: 'gemini-4-live',
+  thinkingLevel: 'MINIMAL',
   skillLevel: 'beginner',
   inactivityMinutes: 10,
 };
@@ -198,21 +200,40 @@ describe('GeminiLiveClient', () => {
     expect(h.getLastConnectRequest()).toBeNull();
   });
 
-  it('configures Live setup properly for native-audio vs gemini-4-live models', async () => {
+  it('configures Live setup properly for gemini-4-live MINIMAL/LOW thinking and custom non-thinking models', async () => {
     const h = createHarness();
-    await h.client.connect(VALID_SETTINGS);
 
+    // Default gemini-4-live with MINIMAL thinking + NON_BLOCKING board tools
+    await h.client.connect(VALID_SETTINGS);
     const req1 = h.getLastConnectRequest();
+    expect(req1?.model).toBe('gemini-4-live');
     expect(req1?.config.responseModalities).toEqual([Modality.AUDIO]);
     expect(req1?.config.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName).toBe('Aoede');
-    expect(req1?.config.thinkingConfig).toBeUndefined();
+    expect(req1?.config.thinkingConfig?.thinkingLevel).toBe(ThinkingLevel.MINIMAL);
+    const decls1 = (req1?.config.tools as Array<{ functionDeclarations?: Array<{ behavior?: Behavior }> }>)?.[0]
+      ?.functionDeclarations;
+    expect(decls1).toHaveLength(5);
+    expect(decls1?.every((d) => d.behavior === Behavior.NON_BLOCKING)).toBe(true);
 
-    // Connect with gemini-4-live -> includes thinkingConfig.thinkingLevel MINIMAL
-    await h.client.connect({ ...VALID_SETTINGS, model: 'gemini-4-live', voice: 'Puck' });
+    // gemini-4-live with LOW thinking via settings.thinkingLevel
+    await h.client.connect({
+      ...VALID_SETTINGS,
+      model: 'gemini-4-live',
+      thinkingLevel: 'LOW',
+      voice: 'Puck',
+    });
     const req2 = h.getLastConnectRequest();
     expect(req2?.model).toBe('gemini-4-live');
-    expect(req2?.config.thinkingConfig?.thinkingLevel).toBe(ThinkingLevel.MINIMAL);
+    expect(req2?.config.thinkingConfig?.thinkingLevel).toBe(ThinkingLevel.LOW);
     expect(req2?.config.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName).toBe('Puck');
+    const decls2 = (req2?.config.tools as Array<{ functionDeclarations?: Array<{ behavior?: Behavior }> }>)?.[0]
+      ?.functionDeclarations;
+    expect(decls2?.every((d) => d.behavior === Behavior.NON_BLOCKING)).toBe(true);
+
+    // Custom model without thinking support omits thinkingConfig
+    await h.client.connect({ ...VALID_SETTINGS, model: 'custom-audio-preview' });
+    const req3 = h.getLastConnectRequest();
+    expect(req3?.config.thinkingConfig).toBeUndefined();
   });
 
   it('streams 16 kHz mic PCM chunks and plays 24 kHz incoming audio with instant barge-in flush', async () => {
@@ -346,8 +367,8 @@ describe('GeminiLiveClient', () => {
       return delayedPromise;
     });
 
-    const h = createHarness({ toolExecutor, thinkingLevel: ThinkingLevel.LOW });
-    await h.client.connect({ ...VALID_SETTINGS, model: 'gemini-4-live' });
+    const h = createHarness({ toolExecutor });
+    await h.client.connect({ ...VALID_SETTINGS, model: 'gemini-4-live', thinkingLevel: 'LOW' });
     h.emitServer({ setupComplete: {} });
 
     // Unknown tool & throwing tool -> both safely answered without scheduling (LOW thinking)

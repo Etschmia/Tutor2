@@ -14,26 +14,21 @@ export interface GeminiVoiceOption {
   style: string;
 }
 
+export const DEFAULT_LIVE_MODEL = 'gemini-4-live';
+
 /** Verified Gemini Live API model presets (configurable via LiveSettings.model) */
 export const GEMINI_LIVE_MODEL_PRESETS: readonly GeminiLiveModelPreset[] = [
   {
-    id: 'gemini-2.5-flash-native-audio-preview-12-2025',
-    label: 'Gemini 2.5 Flash Native Audio (Standard)',
-    description: 'Bewährtes natives Sprachmodell mit geringer Latenz und Barge-in',
-    supportsThinkingLevel: false,
+    id: 'gemini-4-live',
+    label: 'Gemini 4 Live (Standard)',
+    description: 'Aktuellstes Live-Modell mit ultraschneller Sprachantwort und parallelen Tools',
+    supportsThinkingLevel: true,
     supportsNonBlocking: true,
   },
   {
     id: 'gemini-3.1-flash-live-preview',
     label: 'Gemini 3.1 Flash Live (Preview)',
     description: 'Schnelles Live-Dialogmodell der Generation 3.1',
-    supportsThinkingLevel: true,
-    supportsNonBlocking: true,
-  },
-  {
-    id: 'gemini-4-live',
-    label: 'Gemini 4 Live',
-    description: 'Aktuellstes Live-Modell mit ultraschneller Sprachantwort und parallelen Tools',
     supportsThinkingLevel: true,
     supportsNonBlocking: true,
   },

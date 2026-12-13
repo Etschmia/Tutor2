@@ -38,6 +38,23 @@ describe('SettingsModal', () => {
     // Toggle visibility
     fireEvent.click(screen.getByRole('button', { name: 'API-Key anzeigen' }));
     expect(apiKeyInput).toHaveAttribute('type', 'text');
+
+    // Default model is gemini-4-live with no deprecated 2.5 presets
+    const modelSelect = screen.getByLabelText('Gemini Live Modell-ID') as HTMLSelectElement;
+    expect(modelSelect.value).toBe('gemini-4-live');
+    expect(
+      screen.queryByRole('option', { name: /2\.5/i }),
+    ).not.toBeInTheDocument();
+
+    // Thinking-Level defaults to MINIMAL with MINIMAL and LOW options
+    const thinkingSelect = screen.getByLabelText('Thinking-Level') as HTMLSelectElement;
+    expect(thinkingSelect.value).toBe('MINIMAL');
+    expect(
+      screen.getByRole('option', { name: /MINIMAL – Schnellste Antwort/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: /LOW – Etwas tieferes Nachdenken/i }),
+    ).toBeInTheDocument();
   });
 
   it('saves updated settings including custom model ID and sessionStorage mode', () => {
@@ -71,6 +88,9 @@ describe('SettingsModal', () => {
     fireEvent.change(screen.getByLabelText('Benutzerdefinierte Modell-ID'), {
       target: { value: '  gemini-custom-live-exp  ' },
     });
+    fireEvent.change(screen.getByLabelText('Thinking-Level'), {
+      target: { value: 'LOW' },
+    });
 
     fireEvent.change(screen.getByLabelText('Lichess Explorer Spielstärke'), {
       target: { value: 'masters' },
@@ -87,6 +107,7 @@ describe('SettingsModal', () => {
       storageMode: 'session',
       voice: 'Kore',
       model: 'gemini-custom-live-exp',
+      thinkingLevel: 'LOW',
       inactivityMinutes: 15,
       explorerRatings: 'masters',
       lichessToken: 'lip_abc123',

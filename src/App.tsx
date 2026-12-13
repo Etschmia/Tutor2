@@ -22,6 +22,7 @@ import type {
   BoardOrientation,
   DemonstrateLineRequest,
   LiveSettings,
+  LiveThinkingLevel,
   MoveRecord,
   OpeningInfo,
   PositionBriefing,
@@ -34,10 +35,17 @@ const SETTINGS_STORAGE_KEY = 'tutor2.settings.v1';
 const API_KEY_STORAGE_KEY = 'tutor2.apiKey.v1';
 const LICHESS_TOKEN_STORAGE_KEY = 'tutor2.lichessToken.v1';
 
+const DEPRECATED_MODELS = new Set([
+  'gemini-2.5-flash-native-audio-preview-12-2025',
+  'gemini-2.5-flash-native-audio-preview-09-2025',
+  'gemini-live-2.5-flash-preview',
+]);
+
 interface PersistedPreferences {
   storageMode?: LiveSettings['storageMode'];
   voice?: LiveSettings['voice'];
   model?: LiveSettings['model'];
+  thinkingLevel?: LiveSettings['thinkingLevel'];
   skillLevel?: LiveSettings['skillLevel'];
   inactivityMinutes?: LiveSettings['inactivityMinutes'];
   explorerRatings?: LiveSettings['explorerRatings'];
@@ -130,22 +138,38 @@ function loadInitialSettings(): LiveSettings {
       ? parsed.explorerRatings
       : DEFAULT_LIVE_SETTINGS.explorerRatings;
 
-  return {
+  const rawModel = typeof parsed.model === 'string' ? parsed.model.trim() : '';
+  const wasDeprecatedModel = Boolean(rawModel && DEPRECATED_MODELS.has(rawModel));
+  const model =
+    rawModel && !wasDeprecatedModel
+      ? rawModel
+      : DEFAULT_LIVE_SETTINGS.model;
+
+  const thinkingLevel: LiveThinkingLevel =
+    parsed.thinkingLevel === 'LOW' || parsed.thinkingLevel === 'MINIMAL'
+      ? parsed.thinkingLevel
+      : DEFAULT_LIVE_SETTINGS.thinkingLevel;
+
+  const loaded: LiveSettings = {
     apiKey,
     storageMode,
     voice:
       typeof parsed.voice === 'string' && parsed.voice.trim()
         ? parsed.voice
         : DEFAULT_LIVE_SETTINGS.voice,
-    model:
-      typeof parsed.model === 'string' && parsed.model.trim()
-        ? parsed.model
-        : DEFAULT_LIVE_SETTINGS.model,
+    model,
+    thinkingLevel,
     skillLevel,
     inactivityMinutes,
     explorerRatings,
     lichessToken,
   };
+
+  if (wasDeprecatedModel) {
+    persistSettings(loaded);
+  }
+
+  return loaded;
 }
 
 function persistSettings(next: LiveSettings): void {
@@ -155,6 +179,7 @@ function persistSettings(next: LiveSettings): void {
     storageMode: next.storageMode,
     voice: next.voice,
     model: next.model,
+    thinkingLevel: next.thinkingLevel,
     skillLevel: next.skillLevel,
     inactivityMinutes: next.inactivityMinutes,
     explorerRatings: next.explorerRatings,

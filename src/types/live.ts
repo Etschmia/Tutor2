@@ -9,6 +9,8 @@ export type LiveConnectionStatus =
 
 export type ApiKeyStorageMode = 'local' | 'session';
 
+export type LiveThinkingLevel = 'MINIMAL' | 'LOW';
+
 export type ExplorerRatingPreset =
   | 'auto'
   | '1000-1600'
@@ -36,6 +38,8 @@ export interface LiveSettings {
   voice: GeminiVoiceName;
   /** Selected Gemini Live model ID */
   model: string;
+  /** Thinking depth for Live models supporting thinkingConfig ('MINIMAL' | 'LOW') */
+  thinkingLevel: LiveThinkingLevel;
   /** Active teaching skill level */
   skillLevel: SkillLevel;
   /** Auto-disconnect timeout after inactivity in minutes (0 disables auto-disconnect) */
@@ -71,7 +75,8 @@ export const DEFAULT_LIVE_SETTINGS: LiveSettings = {
   apiKey: '',
   storageMode: 'local',
   voice: 'Aoede',
-  model: 'gemini-2.5-flash-native-audio-preview-12-2025',
+  model: 'gemini-4-live',
+  thinkingLevel: 'MINIMAL',
   skillLevel: 'beginner',
   inactivityMinutes: 10,
   explorerRatings: 'auto',

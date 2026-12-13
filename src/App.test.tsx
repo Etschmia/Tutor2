@@ -98,4 +98,47 @@ describe('App integration', () => {
       expect.objectContaining({ skillLevel: 'advanced' }),
     );
   });
+
+  it('auto-migrates deprecated 2.5 model from localStorage to gemini-4-live and defaults thinkingLevel to MINIMAL', async () => {
+    window.localStorage.setItem(
+      'tutor2.settings.v1',
+      JSON.stringify({
+        model: 'gemini-2.5-flash-native-audio-preview-12-2025',
+        voice: 'Aoede',
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    const migrated = JSON.parse(
+      window.localStorage.getItem('tutor2.settings.v1') ?? '{}',
+    ) as { model?: string; thinkingLevel?: string };
+    expect(migrated.model).toBe('gemini-4-live');
+    expect(migrated.thinkingLevel).toBe('MINIMAL');
+
+    await user.click(screen.getByRole('button', { name: /API-Key \/ Settings/i }));
+    const modelSelect = screen.getByLabelText(/Modell/i) as HTMLSelectElement;
+    expect(modelSelect.value).toBe('gemini-4-live');
+    const thinkingSelect = screen.getByLabelText(/Thinking-Level/i) as HTMLSelectElement;
+    expect(thinkingSelect.value).toBe('MINIMAL');
+  });
+
+  it('persists thinkingLevel changes via SettingsModal', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /API-Key \/ Settings/i }));
+
+    const thinkingSelect = screen.getByLabelText(/Thinking-Level/i);
+    await user.selectOptions(thinkingSelect, 'LOW');
+
+    await user.click(screen.getByRole('button', { name: /Speichern/i }));
+
+    const saved = JSON.parse(
+      window.localStorage.getItem('tutor2.settings.v1') ?? '{}',
+    ) as { thinkingLevel?: string; model?: string };
+    expect(saved.thinkingLevel).toBe('LOW');
+    expect(saved.model).toBe('gemini-4-live');
+  });
 });
