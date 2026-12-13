@@ -6,6 +6,7 @@ export interface GeminiLiveModelPreset {
   description: string;
   supportsThinkingLevel: boolean;
   supportsNonBlocking: boolean;
+  supportsContextUpdate: boolean;
 }
 
 export interface GeminiVoiceOption {
@@ -24,6 +25,7 @@ export const GEMINI_LIVE_MODEL_PRESETS: readonly GeminiLiveModelPreset[] = [
     description: 'Aktuellstes Live-Modell mit ultraschneller Sprachantwort und parallelen Tools',
     supportsThinkingLevel: true,
     supportsNonBlocking: true,
+    supportsContextUpdate: true,
   },
   {
     id: 'gemini-3.1-flash-live-preview',
@@ -31,6 +33,7 @@ export const GEMINI_LIVE_MODEL_PRESETS: readonly GeminiLiveModelPreset[] = [
     description: 'Schnelles Live-Dialogmodell der Generation 3.1 (synchrones Tool-Calling)',
     supportsThinkingLevel: true,
     supportsNonBlocking: false,
+    supportsContextUpdate: false,
   },
 ] as const;
 
@@ -59,6 +62,9 @@ export const MIC_PAUSE_SUSPEND_MS = 90_000;
 
 /** Maximum automatic reconnect attempts on GoAway / unexpected disconnect */
 export const MAX_RECONNECT_ATTEMPTS = 3;
+
+/** Duration (ms) a reconnected session must stay stable before resetting `reconnectAttempts` (R6) */
+export const RECONNECT_STABLE_MS = 30_000;
 
 /** RMS threshold (0..1) above which microphone input counts as user speech */
 export const SPEECH_RMS_THRESHOLD = 0.025;
@@ -100,4 +106,17 @@ export function supportsNonBlockingTools(model: string): boolean {
     normalized.startsWith('gemini-3.8-live') ||
     normalized.startsWith('gemini-2.5-flash-native-audio')
   );
+}
+
+/**
+ * Returns true if the selected Live model supports mid-session `sendContextUpdate({ systemInstruction })`.
+ * Currently documented only for Gemini 4 Live; other models fall back to `sendClientContent` (R10).
+ */
+export function supportsContextUpdate(model: string): boolean {
+  const normalized = model.trim().toLowerCase();
+  const preset = GEMINI_LIVE_MODEL_PRESETS.find((p) => p.id.toLowerCase() === normalized);
+  if (preset) {
+    return preset.supportsContextUpdate;
+  }
+  return normalized.startsWith('gemini-4-live');
 }

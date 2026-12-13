@@ -44,6 +44,8 @@ function createMockDependencies() {
   const connectSession = vi.fn(async (req: LiveConnectRequest) => {
     serverCallbacks = req.callbacks;
     req.callbacks.onopen?.();
+    // SDK 3.9.0 ordering: setupComplete arrives BEFORE connect() resolves
+    req.callbacks.onmessage({ setupComplete: {} } as LiveServerMessage);
     return session;
   });
 

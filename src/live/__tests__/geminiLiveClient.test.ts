@@ -1,6 +1,7 @@
 import {
   Behavior,
   FunctionResponseScheduling,
+  InteractionStatus,
   Modality,
   ThinkingLevel,
   type LiveCallbacks,
@@ -126,6 +127,17 @@ function makeMockPlayback(onSpeakingChange?: (speaking: boolean) => void) {
   return playback;
 }
 
+interface PreSetupFailureSpec {
+  code: number;
+  reason: string;
+  sdkMessage?: string;
+}
+
+/**
+ * Harness faithful to `@google/genai@3.9.0` Live SDK ordering:
+ * - Normal connect: fires `onopen` -> `onmessage({ setupComplete })` -> THEN resolves `connectSession` Promise (R1).
+ * - Pre-setup close error: fires `onopen` -> `onclose(event)` -> AND rejects `connectSession` Promise (R3).
+ */
 function createHarness(options?: {
   toolExecutor?: ToolExecutor;
   thinkingLevel?: ThinkingLevel;
@@ -133,18 +145,30 @@ function createHarness(options?: {
   micPauseSuspendMs?: number;
   maxReconnectAttempts?: number;
   reconnectBaseDelayMs?: number;
+  /** Optional per-attempt behavior overrides (index = 0-based connect attempt) */
+  attemptBehavior?: (
+    attemptIndex: number,
+    req: LiveConnectRequest,
+  ) =>
+    | { type: 'deferSetup' }
+    | { type: 'failBeforeSetup'; failure: PreSetupFailureSpec }
+    | undefined;
 }) {
   let captureCallbacks: AudioCaptureCallbacks | null = null;
   const connectRequests: LiveConnectRequest[] = [];
   const sessions: LiveSessionHandle[] = [];
   const serverCallbacksList: LiveCallbacks[] = [];
+  const pendingDeferredSetups: Array<{
+    complete: () => void;
+    fail: (failure: PreSetupFailureSpec) => void;
+  }> = [];
 
   const capture = makeMockCapture();
   let playback!: ReturnType<typeof makeMockPlayback>;
 
   const toolExecutor =
     options?.toolExecutor ??
-    vi.fn(async (tool, _args): Promise<ToolExecutionResult> => ({
+    vi.fn<ToolExecutor>(async (tool, _args): Promise<ToolExecutionResult> => ({
       ok: true,
       tool,
       message: `${tool} angewendet`,
@@ -156,13 +180,54 @@ function createHarness(options?: {
   const onInactivityDisconnect = vi.fn();
   const onToolResult = vi.fn();
 
-  const connectSession = vi.fn(async (req: LiveConnectRequest) => {
-    const s = makeMockSession();
+  const connectSession = vi.fn((req: LiveConnectRequest) => {
+    const attemptIndex = connectRequests.length;
     connectRequests.push(req);
-    sessions.push(s);
     serverCallbacksList.push(req.callbacks);
+    const behavior = options?.attemptBehavior?.(attemptIndex, req);
+
+    if (behavior?.type === 'failBeforeSetup') {
+      const { code, reason, sdkMessage } = behavior.failure;
+      req.callbacks.onopen?.();
+      req.callbacks.onclose?.({ code, reason } as CloseEvent);
+      return Promise.reject(
+        new Error(
+          sdkMessage ??
+            `Live connection closed before setup completed (code ${code}): ${reason}`,
+        ),
+      );
+    }
+
+    if (behavior?.type === 'deferSetup') {
+      req.callbacks.onopen?.();
+      return new Promise<LiveSessionHandle>((resolve, reject) => {
+        pendingDeferredSetups.push({
+          complete: () => {
+            const s = makeMockSession();
+            sessions.push(s);
+            // SDK 3.9.0 order: delivers setupComplete BEFORE resolving connect() promise
+            req.callbacks.onmessage({ setupComplete: {} } as LiveServerMessage);
+            resolve(s);
+          },
+          fail: ({ code, reason, sdkMessage }) => {
+            req.callbacks.onclose?.({ code, reason } as CloseEvent);
+            reject(
+              new Error(
+                sdkMessage ??
+                  `Live connection closed before setup completed (code ${code}): ${reason}`,
+              ),
+            );
+          },
+        });
+      });
+    }
+
+    // Default SDK 3.9.0 order: onopen -> onmessage({ setupComplete }) -> resolve(session)
+    const s = makeMockSession();
+    sessions.push(s);
     req.callbacks.onopen?.();
-    return s;
+    req.callbacks.onmessage({ setupComplete: {} } as LiveServerMessage);
+    return Promise.resolve(s);
   });
 
   const client = new GeminiLiveClient({
@@ -207,6 +272,7 @@ function createHarness(options?: {
     connectSession,
     connectRequests,
     sessions,
+    pendingDeferredSetups,
     get session() {
       return sessions[sessions.length - 1];
     },
@@ -250,7 +316,8 @@ describe('formatCloseReason (H7)', () => {
 
     const badModel = formatCloseReason({
       code: 1008,
-      reason: 'models/foo is not found for API version v1beta, or is not supported for bidiGenerateContent.',
+      reason:
+        'models/foo is not found for API version v1beta, or is not supported for bidiGenerateContent.',
     });
     expect(badModel).toContain('Modell');
     expect(badModel).toContain('models/foo is not found');
@@ -294,7 +361,6 @@ describe('GeminiLiveClient', () => {
   it('configures Live setup properly for gemini-4-live MINIMAL/LOW, gemini-3.1 (M6), and custom models', async () => {
     const h = createHarness();
 
-    // Default gemini-4-live with MINIMAL thinking + NON_BLOCKING + sessionResumption
     await h.client.connect(VALID_SETTINGS);
     const req1 = h.getLastConnectRequest();
     expect(req1?.model).toBe('gemini-4-live');
@@ -308,7 +374,6 @@ describe('GeminiLiveClient', () => {
     expect(decls1).toHaveLength(5);
     expect(decls1?.every((d) => d.behavior === Behavior.NON_BLOCKING)).toBe(true);
 
-    // gemini-4-live with LOW thinking via settings.thinkingLevel
     await h.client.connect({
       ...VALID_SETTINGS,
       model: 'gemini-4-live',
@@ -340,6 +405,162 @@ describe('GeminiLiveClient', () => {
     expect(req4?.config.thinkingConfig).toBeUndefined();
   });
 
+  it('R1: sends initial board briefing immediately when SDK 3.9.0 delivers setupComplete BEFORE resolving connect()', async () => {
+    const h = createHarness();
+    const initial = makeBriefing('1. e4 | Königsbauerneröffnung');
+
+    await h.client.connect(VALID_SETTINGS, { initialBriefing: initial });
+
+    expect(h.client.getStatus()).toBe('connected');
+    expect(h.session.sendClientContent).toHaveBeenCalledWith({
+      turns: [{ role: 'user', parts: [{ text: '[BRETT-UPDATE]\n1. e4 | Königsbauerneröffnung' }] }],
+      turnComplete: false,
+    });
+  });
+
+  it('R1 + M1: flushes board briefing and skillLevel updates made before deferred setupComplete resolves', async () => {
+    const h = createHarness({
+      attemptBehavior: (idx) => (idx === 0 ? { type: 'deferSetup' } : undefined),
+    });
+
+    const connectPromise = h.client.connect(VALID_SETTINGS, {
+      initialBriefing: makeBriefing('Ausgangsstellung'),
+    });
+    // Wait for disconnect + resume + capture.start microtasks so openSocket() has entered connectSession()
+    for (let i = 0; i < 6 && h.pendingDeferredSetups.length === 0; i++) {
+      await Promise.resolve();
+    }
+    expect(h.pendingDeferredSetups).toHaveLength(1);
+
+    // User plays 1. e4 and switches to advanced while setup is still in flight
+    h.client.sendBoardUpdate(makeBriefing('[BRETT-UPDATE | Fortgeschritten]\nNutzerzug: 1. e4'), {
+      promptTutor: true,
+    });
+    h.client.sendSkillLevelUpdate('advanced');
+
+    // SDK 3.9.0 completes setup (setupComplete arrives before promise resolves!)
+    h.pendingDeferredSetups[0].complete();
+    await connectPromise;
+
+    expect(h.session.sendContextUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        systemInstruction: expect.anything(),
+      }),
+    );
+    expect(h.session.sendClientContent).toHaveBeenLastCalledWith({
+      turns: [
+        {
+          role: 'user',
+          parts: [{ text: '[BRETT-UPDATE | Fortgeschritten]\nNutzerzug: 1. e4' }],
+        },
+      ],
+      turnComplete: true,
+    });
+  });
+
+  it('R3 (first connect): preserves German H7 error when SDK 3.9.0 fires onclose AND rejects connect() before setup', async () => {
+    const h = createHarness({
+      attemptBehavior: () => ({
+        type: 'failBeforeSetup',
+        failure: {
+          code: 1007,
+          reason: 'API key not valid. Please pass a valid API key.',
+        },
+      }),
+    });
+
+    await h.client.connect(VALID_SETTINGS);
+
+    expect(h.client.getStatus()).toBe('error');
+    expect(h.connectSession).toHaveBeenCalledTimes(1);
+    const finalError = h.errors.at(-1) ?? '';
+    expect(finalError).toContain('API-Key ungültig');
+    expect(finalError).toContain('API key not valid');
+    expect(finalError).not.toMatch(/^Live connection closed before setup completed/);
+    expect(h.capture.stop).toHaveBeenCalled();
+    expect(h.playback.close).toHaveBeenCalled();
+  });
+
+  it('R3 (reconnect): fatal quota error during reconnect stops immediately with German message and no zombie session', async () => {
+    const h = createHarness({
+      maxReconnectAttempts: 3,
+      reconnectBaseDelayMs: 100,
+      attemptBehavior: (idx) =>
+        idx >= 1
+          ? {
+              type: 'failBeforeSetup',
+              failure: {
+                code: 1011,
+                reason: 'You exceeded your current quota for this model',
+              },
+            }
+          : undefined,
+    });
+
+    await h.client.connect(VALID_SETTINGS);
+    expect(h.client.getStatus()).toBe('connected');
+
+    // Server sends goAway -> triggers reconnect attempt #1 which fails pre-setup with fatal quota 1011
+    h.emitServer({ goAway: {} });
+    await vi.advanceTimersByTimeAsync(2000);
+
+    // Must NOT retry after fatal quota error (only 1 initial + 1 failed reconnect = 2 total calls)
+    expect(h.connectSession).toHaveBeenCalledTimes(2);
+    expect(h.client.getStatus()).toBe('error');
+    const finalError = h.errors.at(-1) ?? '';
+    expect(finalError).toContain('Kontingent');
+    expect(finalError).not.toMatch(/^Live connection closed before setup completed/);
+    expect(h.capture.stop).toHaveBeenCalled();
+  });
+
+  it('R2: automatic goAway reconnect cycles without user activity MUST NOT reset inactivity timeout', async () => {
+    const h = createHarness();
+    await h.client.connect({ ...VALID_SETTINGS, inactivityMinutes: 10 });
+    h.emitServer({
+      sessionResumptionUpdate: { resumable: true, newHandle: 'handle-1' },
+    });
+
+    // Advance 9.5 min -> goAway triggers automatic reconnect (NO user activity!)
+    await vi.advanceTimersByTimeAsync(9.5 * 60_000);
+    expect(h.client.getStatus()).toBe('connected');
+
+    h.emitServer({ goAway: {} });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(h.client.getStatus()).toBe('connected');
+    expect(h.connectSession).toHaveBeenCalledTimes(2);
+
+    // Advance just 0.5 more min (total 10 min since last real activity) -> MUST auto-disconnect!
+    await vi.advanceTimersByTimeAsync(0.5 * 60_000);
+    expect(h.client.getStatus()).toBe('disconnected');
+    expect(h.onInactivityDisconnect).toHaveBeenCalledWith(10);
+  });
+
+  it('R6: repeated post-setup 1011 drops stop after maxReconnectAttempts instead of looping infinitely', async () => {
+    const h = createHarness({
+      maxReconnectAttempts: 3,
+      reconnectBaseDelayMs: 100,
+    });
+
+    await h.client.connect(VALID_SETTINGS);
+    expect(h.client.getStatus()).toBe('connected');
+
+    // Simulate server accepting setup then dropping 50ms later with 1011 Internal error on every attempt
+    for (let i = 0; i < 6; i++) {
+      await vi.advanceTimersByTimeAsync(50);
+      if (h.client.getStatus() === 'error') {
+        break;
+      }
+      h.getServerCallbacks()?.onclose?.({ code: 1011, reason: 'Internal error' } as CloseEvent);
+      await vi.advanceTimersByTimeAsync(2000);
+    }
+
+    // 1 initial connect + 3 retries = 4 total connects, then stops in error state
+    expect(h.connectSession).toHaveBeenCalledTimes(4);
+    expect(h.client.getStatus()).toBe('error');
+    expect(h.errors.at(-1)).toContain('1011');
+  });
+
   it('H2: rapid connect-1 -> cancel -> connect-2 cleans up only connect-1 and leaves connect-2 intact', async () => {
     let resolveFirstCapture!: () => void;
     const capture1 = makeMockCapture(
@@ -360,6 +581,7 @@ describe('GeminiLiveClient', () => {
     const session2 = makeMockSession();
     const connectSession = vi.fn(async (req: LiveConnectRequest) => {
       req.callbacks.onopen?.();
+      req.callbacks.onmessage({ setupComplete: {} } as LiveServerMessage);
       return session2;
     });
 
@@ -370,12 +592,10 @@ describe('GeminiLiveClient', () => {
       createAudioPlayback: () => playbacks[playbackIdx++],
     });
 
-    // Start connect #1 (stalls on getUserMedia/capture.start)
     const connect1Promise = client.connect(VALID_SETTINGS);
     await Promise.resolve();
     await Promise.resolve();
 
-    // Cancel #1 and immediately start #2
     await client.disconnect();
     const connect2Promise = client.connect(VALID_SETTINGS);
     await connect2Promise;
@@ -384,7 +604,6 @@ describe('GeminiLiveClient', () => {
     expect(capture2.stop).not.toHaveBeenCalled();
     expect(playback2.close).not.toHaveBeenCalled();
 
-    // Now stale connect #1's capture resolves -> must NOT stop capture2 or close playback2!
     resolveFirstCapture();
     await connect1Promise;
 
@@ -398,7 +617,6 @@ describe('GeminiLiveClient', () => {
   it('streams 16 kHz mic PCM chunks and plays 24 kHz incoming audio with instant barge-in flush', async () => {
     const h = createHarness();
     await h.client.connect(VALID_SETTINGS);
-    h.emitServer({ setupComplete: {} });
 
     const micPcm = new Int16Array([500, -500, 1000, -1000]);
     h.emitMic(micPcm, 0.08);
@@ -410,7 +628,6 @@ describe('GeminiLiveClient', () => {
       },
     });
 
-    // Server sends audio chunk
     const tutorAudioBase64 = int16ToBase64(new Int16Array([100, 200, 300]));
     h.emitServer({
       serverContent: {
@@ -428,7 +645,6 @@ describe('GeminiLiveClient', () => {
     });
     expect(h.playback.enqueueBase64Pcm).toHaveBeenCalledWith(tutorAudioBase64);
 
-    // Server sends barge-in interruption -> immediately flushes audio queue
     h.emitServer({
       serverContent: {
         interrupted: true,
@@ -476,7 +692,6 @@ describe('GeminiLiveClient', () => {
 
     const h = createHarness({ toolExecutor });
     await h.client.connect(VALID_SETTINGS);
-    h.emitServer({ setupComplete: {} });
 
     h.emitServer({
       toolCall: {
@@ -503,7 +718,6 @@ describe('GeminiLiveClient', () => {
       ],
     });
 
-    // demonstrate_line forwards durationMs in tool response
     h.emitServer({
       toolCall: {
         functionCalls: [
@@ -531,7 +745,6 @@ describe('GeminiLiveClient', () => {
       ],
     });
 
-    // Guardrail rejects illegal move -> forwarded with WHEN_IDLE
     h.emitServer({
       toolCall: {
         functionCalls: [{ id: 'call-2', name: 'play_move', args: { move: 'Qh9' } }],
@@ -571,7 +784,6 @@ describe('GeminiLiveClient', () => {
 
     const h = createHarness({ toolExecutor });
     await h.client.connect({ ...VALID_SETTINGS, model: 'gemini-4-live', thinkingLevel: 'LOW' });
-    h.emitServer({ setupComplete: {} });
 
     h.emitServer({
       toolCall: {
@@ -602,44 +814,67 @@ describe('GeminiLiveClient', () => {
     }
   });
 
-  it('M1: preserves board briefings and skillLevel updates made while connecting and flushes on setupComplete', async () => {
+  it('H5 + R10: defers promptTutor while tutor speaks and waits for interactionStatus IDLE on LOW thinking', async () => {
     const h = createHarness();
-    const initial = makeBriefing('Ausgangsstellung');
+    await h.client.connect({ ...VALID_SETTINGS, thinkingLevel: 'LOW' });
 
-    await h.client.connect(VALID_SETTINGS, { initialBriefing: initial });
-    expect(h.session.sendClientContent).not.toHaveBeenCalled();
-
-    // User plays 1. e4 and switches to advanced BEFORE setupComplete arrives
-    h.client.sendBoardUpdate(makeBriefing('[BRETT-UPDATE | Fortgeschritten]\nNutzerzug: 1. e4'), {
-      promptTutor: true,
-    });
-    h.client.sendSkillLevelUpdate('advanced');
-
-    // Now setupComplete arrives -> both skillLevel (via sendContextUpdate) and latest briefing flush
-    h.emitServer({ setupComplete: {} });
-
-    expect(h.session.sendContextUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        systemInstruction: expect.anything(),
-      }),
-    );
-    expect(h.session.sendClientContent).toHaveBeenLastCalledWith({
-      turns: [
-        {
-          role: 'user',
-          parts: [{ text: '[BRETT-UPDATE | Fortgeschritten]\nNutzerzug: 1. e4' }],
+    // Tutor starts speaking with background reasoning IN_PROGRESS
+    h.emitServer({
+      serverContent: {
+        interactionStatus: InteractionStatus.IN_PROGRESS,
+        modelTurn: {
+          parts: [
+            {
+              inlineData: {
+                mimeType: 'audio/pcm;rate=24000',
+                data: int16ToBase64(new Int16Array([100, 200])),
+              },
+            },
+          ],
         },
-      ],
-      turnComplete: true,
+      },
     });
+
+    h.client.sendBoardUpdate(makeBriefing('Nutzerzug: 2. Sf3'), { promptTutor: true });
+    expect(h.session.sendClientContent).toHaveBeenCalledWith({
+      turns: [{ role: 'user', parts: [{ text: '[BRETT-UPDATE]\nNutzerzug: 2. Sf3' }] }],
+      turnComplete: false,
+    });
+
+    // turnComplete + playback end while interactionStatus is still IN_PROGRESS -> must wait for IDLE!
+    h.emitServer({
+      serverContent: { turnComplete: true, interactionStatus: InteractionStatus.IN_PROGRESS },
+    });
+    h.playback.finishPlayback();
+    expect(h.session.sendClientContent).toHaveBeenCalledTimes(1);
+
+    // Once interactionStatus transitions to IDLE -> deferred prompt fires
+    h.emitServer({ serverContent: { interactionStatus: InteractionStatus.IDLE } });
+    expect(h.session.sendClientContent).toHaveBeenLastCalledWith({ turnComplete: true });
   });
 
-  it('H5: defers promptTutor turnComplete while tutor is speaking until tutor finishes its turn', async () => {
+  it('R10: uses sendClientContent fallback instead of sendContextUpdate on gemini-3.1-flash-live-preview', async () => {
+    const h = createHarness();
+    await h.client.connect({ ...VALID_SETTINGS, model: 'gemini-3.1-flash-live-preview' });
+
+    h.client.sendSkillLevelUpdate('advanced');
+
+    expect(h.session.sendContextUpdate).not.toHaveBeenCalled();
+    expect(h.session.sendClientContent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        turnComplete: false,
+      }),
+    );
+  });
+
+  it('R5: goAway waits for tutor to finish speaking (bounded by timeLeft) and preserves deferredPromptAfterTurn across reconnect', async () => {
     const h = createHarness();
     await h.client.connect(VALID_SETTINGS);
-    h.emitServer({ setupComplete: {} });
+    h.emitServer({
+      sessionResumptionUpdate: { resumable: true, newHandle: 'resume-r5' },
+    });
 
-    // Tutor starts speaking
+    // Tutor is speaking; user plays a move (deferred prompt)
     h.emitServer({
       serverContent: {
         modelTurn: {
@@ -654,29 +889,79 @@ describe('GeminiLiveClient', () => {
         },
       },
     });
-
-    // User plays a move while tutor is still speaking -> context goes silently first
     h.client.sendBoardUpdate(makeBriefing('Nutzerzug: 2. Sf3'), { promptTutor: true });
+
+    // Server sends goAway with 50s left while tutor is still mid-sentence -> MUST wait, NOT cut off!
+    h.emitServer({ goAway: { timeLeft: '50s' } });
+    await Promise.resolve();
+    expect(h.connectSession).toHaveBeenCalledTimes(1);
+    expect(h.client.getStatus()).toBe('connected');
+
+    // Tutor finishes speaking -> now goAway reconnect proceeds and preserves promptTutor: true!
+    h.emitServer({ serverContent: { turnComplete: true } });
+    h.playback.finishPlayback();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(h.connectSession).toHaveBeenCalledTimes(2);
+    expect(h.getLastConnectRequest()?.config.sessionResumption).toEqual({
+      handle: 'resume-r5',
+    });
     expect(h.session.sendClientContent).toHaveBeenCalledWith({
       turns: [{ role: 'user', parts: [{ text: '[BRETT-UPDATE]\nNutzerzug: 2. Sf3' }] }],
-      turnComplete: false,
+      turnComplete: true,
+    });
+  });
+
+  it('R5: mic-pause 90s timer resets on board updates and does not suspend mid-sentence while tutor is speaking', async () => {
+    const h = createHarness({ micPauseSuspendMs: 90_000 });
+    await h.client.connect({ ...VALID_SETTINGS, inactivityMinutes: 10 });
+    h.emitServer({
+      sessionResumptionUpdate: { resumable: true, newHandle: 'pause-r5' },
     });
 
-    // Server signals turnComplete, then audio finishes playing -> deferred turnComplete: true fires
-    h.emitServer({ serverContent: { turnComplete: true } });
-    expect(h.session.sendClientContent).toHaveBeenCalledTimes(1); // still playing audio
+    // Pause mic
+    h.client.setMicMuted(true);
 
+    // At 60s, user makes a move on the board (sends client message -> resets 90s timer!)
+    await vi.advanceTimersByTimeAsync(60_000);
+    h.client.sendBoardUpdate(makeBriefing('1. e4'), { promptTutor: true });
+
+    // 40s later (100s since mute, only 40s since board update) -> MUST still be connected, not suspended!
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(h.client.isSuspendedForMicPause()).toBe(false);
+
+    // Tutor starts speaking at 85s after board update; at 90s tutor is STILL speaking -> must NOT cut off!
+    await vi.advanceTimersByTimeAsync(45_000);
+    h.emitServer({
+      serverContent: {
+        modelTurn: {
+          parts: [
+            {
+              inlineData: {
+                mimeType: 'audio/pcm;rate=24000',
+                data: int16ToBase64(new Int16Array([100, 200])),
+              },
+            },
+          ],
+        },
+      },
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(h.client.isSuspendedForMicPause()).toBe(false);
+
+    // Tutor finishes speaking -> timer resumes and suspends cleanly 90s later
+    h.emitServer({ serverContent: { turnComplete: true } });
     h.playback.finishPlayback();
-    expect(h.session.sendClientContent).toHaveBeenLastCalledWith({ turnComplete: true });
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(h.client.isSuspendedForMicPause()).toBe(true);
   });
 
   it('H4: reconnects seamlessly on goAway using Session Resumption handle while keeping mic & playback alive', async () => {
     const h = createHarness();
     await h.client.connect(VALID_SETTINGS);
-    h.emitServer({ setupComplete: {} });
     h.client.sendBoardUpdate(makeBriefing('1. e4 e5'));
 
-    // Server sends a resumable handle
     h.emitServer({
       sessionResumptionUpdate: {
         resumable: true,
@@ -685,7 +970,6 @@ describe('GeminiLiveClient', () => {
     });
     expect(h.client.getResumptionHandle()).toBe('resume-handle-xyz');
 
-    // Server sends goAway -> proactive reconnect without stopping mic/playback
     h.emitServer({ goAway: {} });
     await Promise.resolve();
     await Promise.resolve();
@@ -697,9 +981,6 @@ describe('GeminiLiveClient', () => {
     expect(h.getLastConnectRequest()?.config.sessionResumption).toEqual({
       handle: 'resume-handle-xyz',
     });
-
-    // New socket finishes setup -> status back to connected and latest board briefing re-sent
-    h.emitServer({ setupComplete: {} });
     expect(h.client.getStatus()).toBe('connected');
     expect(h.session.sendClientContent).toHaveBeenCalledWith({
       turns: [{ role: 'user', parts: [{ text: '[BRETT-UPDATE]\n1. e4 e5' }] }],
@@ -710,14 +991,11 @@ describe('GeminiLiveClient', () => {
   it('H4: retries transient close with backoff and aborts immediately on disconnect()', async () => {
     const h = createHarness({ maxReconnectAttempts: 2, reconnectBaseDelayMs: 200 });
     await h.client.connect(VALID_SETTINGS);
-    h.emitServer({ setupComplete: {} });
 
-    // Unexpected transient drop (1006)
     h.getServerCallbacks()?.onclose?.({ code: 1006, reason: '' } as CloseEvent);
     expect(h.client.getStatus()).toBe('reconnecting');
     expect(h.capture.stop).not.toHaveBeenCalled();
 
-    // User clicks "Beenden" during reconnect backoff -> aborts cleanly
     await h.client.disconnect();
     await vi.advanceTimersByTimeAsync(2000);
     expect(h.client.getStatus()).toBe('disconnected');
@@ -725,26 +1003,23 @@ describe('GeminiLiveClient', () => {
     expect(h.capture.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('H3: suspends WebSocket cleanly after 90s mic pause, resumes via Session Resumption on unpause, and honors inactivity timeout', async () => {
+  it('H3 + R1: suspends after 90s mic pause, resumes on unpause or move (sending move via R1 flush), and honors inactivity timeout', async () => {
     const h = createHarness({ micPauseSuspendMs: 90_000 });
     await h.client.connect({ ...VALID_SETTINGS, inactivityMinutes: 5 });
-    h.emitServer({ setupComplete: {} });
     h.emitServer({
       sessionResumptionUpdate: { resumable: true, newHandle: 'pause-handle-1' },
     });
 
-    // User pauses mic for thinking break
     h.client.setMicMuted(true);
     expect(h.session.sendRealtimeInput).toHaveBeenCalledWith({ audioStreamEnd: true });
 
-    // After 90s of pause, WS closes cleanly at zero API cost while session stays logically connected
     await vi.advanceTimersByTimeAsync(90_000);
     expect(h.client.isSuspendedForMicPause()).toBe(true);
     expect(h.sessions[0].close).toHaveBeenCalledTimes(1);
     expect(h.client.getStatus()).toBe('connected');
 
-    // User unpauses -> automatically resumes via Session Resumption handle
-    h.client.setMicMuted(false);
+    // User plays a move while suspended -> resumes via Session Resumption AND delivers the move!
+    h.client.sendBoardUpdate(makeBriefing('Nutzerzug: 2. Lc4'), { promptTutor: true });
     await Promise.resolve();
     await Promise.resolve();
 
@@ -752,25 +1027,22 @@ describe('GeminiLiveClient', () => {
     expect(h.getLastConnectRequest()?.config.sessionResumption).toEqual({
       handle: 'pause-handle-1',
     });
-    h.emitServer({ setupComplete: {} });
     expect(h.client.getStatus()).toBe('connected');
     expect(h.client.isSuspendedForMicPause()).toBe(false);
+    expect(h.session.sendClientContent).toHaveBeenCalledWith({
+      turns: [{ role: 'user', parts: [{ text: '[BRETT-UPDATE]\nNutzerzug: 2. Lc4' }] }],
+      turnComplete: true,
+    });
 
-    // Pause again and stay inactive past the 5-minute inactivity limit -> auto-disconnects
-    h.client.setMicMuted(true);
-    await vi.advanceTimersByTimeAsync(90_000);
-    expect(h.client.isSuspendedForMicPause()).toBe(true);
-
-    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    // Stay inactive past the 5-minute inactivity limit -> auto-disconnects
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
     expect(h.client.getStatus()).toBe('disconnected');
     expect(h.onInactivityDisconnect).toHaveBeenCalledWith(5);
   });
 
   it('auto-disconnects cleanly after inactivity timeout (single-sourced N7 notice) and resets on activity', async () => {
-    // With onInactivityDisconnect attached -> onError is NOT duplicated
     const h = createHarness({ attachInactivityCallback: true });
     await h.client.connect({ ...VALID_SETTINGS, inactivityMinutes: 2 });
-    h.emitServer({ setupComplete: {} });
 
     await vi.advanceTimersByTimeAsync(90_000);
     expect(h.client.getStatus()).toBe('connected');
@@ -784,10 +1056,8 @@ describe('GeminiLiveClient', () => {
     expect(h.onInactivityDisconnect).toHaveBeenCalledWith(2);
     expect(h.errors.filter((e) => e !== null)).toHaveLength(0);
 
-    // Without onInactivityDisconnect -> falls back to onError
     const h2 = createHarness({ attachInactivityCallback: false });
     await h2.client.connect({ ...VALID_SETTINGS, inactivityMinutes: 1 });
-    h2.emitServer({ setupComplete: {} });
     await vi.advanceTimersByTimeAsync(60_000);
     expect(h2.client.getStatus()).toBe('disconnected');
     expect(h2.errors.at(-1)).toContain('Inaktivität');
@@ -796,14 +1066,13 @@ describe('GeminiLiveClient', () => {
   it('disables inactivity auto-disconnect when inactivityMinutes is 0', async () => {
     const h = createHarness();
     await h.client.connect({ ...VALID_SETTINGS, inactivityMinutes: 0 });
-    h.emitServer({ setupComplete: {} });
 
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(h.client.getStatus()).toBe('connected');
     expect(h.onInactivityDisconnect).not.toHaveBeenCalled();
   });
 
-  it('does not retry on fatal API key error (1008) and surfaces accurate German message', async () => {
+  it('does not retry on fatal API key error (1008) after setup and surfaces accurate German message', async () => {
     const h = createHarness();
     await h.client.connect(VALID_SETTINGS);
 
