@@ -118,11 +118,58 @@ describe('lichessGameImport', () => {
       expect(game.analysis[4]?.bestSanDe).toBe('Sc6');
       expect(game.analysis[4]?.variationDe).toEqual(['Sc6', 'Lc4', 'Sf6']);
 
-      // Ply 13: 7. Nxe4?? -> best d1d2 = Dd2, variation = Dd2 Sbd7 0-0-0
+      // Ply 13: 7. Nxe4?? -> best d1d2 = Dd2 (EN: Qd2), variation = Dd2 Sbd7 0-0-0
       expect(game.analysis[13]?.judgment?.name).toBe('Blunder');
       expect(game.analysis[13]?.judgment?.glyph).toBe('??');
+      expect(game.analysis[13]?.bestSanEn).toBe('Qd2');
       expect(game.analysis[13]?.bestSanDe).toBe('Dd2');
       expect(game.analysis[13]?.variationDe).toEqual(['Dd2', 'Sbd7', '0-0-0']);
+    });
+
+    it('populates initialPly from URL #ply hash clamped to game length (R12)', async () => {
+      const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
+        makeJsonResponse({
+          id: '94acWBXe',
+          variant: 'standard',
+          players: { white: { user: { name: 'W' } }, black: { user: { name: 'B' } } },
+          moves: 'e4 e5 Nf3 Nc6',
+        }),
+      );
+      const game = await fetchLichessGame('https://lichess.org/94acWBXe/black#3', {
+        fetchImpl: fetchMock,
+      });
+      expect(game.initialPly).toBe(3);
+
+      const clamped = await fetchLichessGame('https://lichess.org/94acWBXe#99', {
+        fetchImpl: fetchMock,
+      });
+      expect(clamped.initialPly).toBe(4);
+    });
+
+    it('honors timeout and external AbortSignal across hanging response body reads (R13)', async () => {
+      const hangingBodyFetch = vi.fn<typeof fetch>().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: () => new Promise<string>(() => undefined),
+      } as unknown as Response);
+
+      // Timeout during body read
+      await expect(
+        fetchLichessGame('94acWBXe', {
+          fetchImpl: hangingBodyFetch,
+          timeoutMs: 40,
+        }),
+      ).rejects.toThrow(/Zeitüberschreitung/);
+
+      // External AbortSignal during body read
+      const controller = new AbortController();
+      const promise = fetchLichessGame('94acWBXe', {
+        fetchImpl: hangingBodyFetch,
+        timeoutMs: 5000,
+        signal: controller.signal,
+      });
+      setTimeout(() => controller.abort(), 20);
+      await expect(promise).rejects.toThrow(/abgebrochen/);
     });
 
     it('uses URL /black orientation when username is not matched', async () => {

@@ -48,11 +48,13 @@ function sortNewestFirst(sessions: readonly SavedSession[]): SavedSession[] {
 }
 
 function writeSessions(sessions: readonly SavedSession[], storage: Storage | null): void {
-  if (!storage) return;
+  if (!storage) {
+    throw new Error('Speichern fehlgeschlagen: Der Browser-Speicher ist nicht verfügbar oder blockiert.');
+  }
   try {
     storage.setItem(SAVED_SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
   } catch {
-    // Ignore quota / private mode write errors
+    throw new Error('Speichern fehlgeschlagen: Der Browser-Speicher ist voll oder blockiert.');
   }
 }
 

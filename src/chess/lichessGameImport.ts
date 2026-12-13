@@ -234,7 +234,7 @@ function extractPlayerInfo(raw: RawLichessPlayer | undefined, fallbackLabel: str
   };
 }
 
-function uciToGermanSanOnFen(fen: string, uci: string): string | undefined {
+function uciToSanOnFen(fen: string, uci: string): { sanEn: string; sanDe: string } | undefined {
   const match = UCI_MOVE_RE.exec(uci.trim());
   if (!match) return undefined;
   try {
@@ -244,7 +244,7 @@ function uciToGermanSanOnFen(fen: string, uci: string): string | undefined {
       to: match[2] as Square,
       promotion: match[3] as 'q' | 'r' | 'b' | 'n' | undefined,
     });
-    return moved ? toGermanSan(moved.san) : undefined;
+    return moved ? { sanEn: moved.san, sanDe: toGermanSan(moved.san) } : undefined;
   } catch {
     return undefined;
   }
@@ -268,10 +268,14 @@ export async function fetchLichessGame(
     throw new LichessImportError(parsedResult.error);
   }
 
-  const { id, orientation: urlOrientation } = parsedResult.parsed;
+  const { id, orientation: urlOrientation, startPly: urlStartPly } = parsedResult.parsed;
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchFn !== 'function') {
     throw new LichessImportError('Netzwerkzugriff (fetch) ist in dieser Umgebung nicht verfügbar.');
+  }
+
+  if (options.signal?.aborted) {
+    throw new LichessImportError('Ladevorgang abgebrochen.');
   }
 
   const exportUrl =
@@ -279,51 +283,89 @@ export async function fetchLichessGame(
     '?pgnInJson=true&evals=true&opening=true&clocks=false&literate=true';
 
   const controller = new AbortController();
+  let timedOut = false;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   const onOuterAbort = () => controller.abort();
   options.signal?.addEventListener('abort', onOuterAbort, { once: true });
 
-  let response: Response;
+  let data: RawLichessGameResponse;
+  // R13: Keep the timeout & external AbortSignal active across BOTH headers AND body read!
   try {
-    response = await fetchFn(exportUrl, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    });
-  } catch {
-    if (options.signal?.aborted) {
-      throw new LichessImportError('Ladevorgang abgebrochen.');
+    let response: Response;
+    try {
+      response = await fetchFn(exportUrl, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+    } catch {
+      if (options.signal?.aborted) {
+        throw new LichessImportError('Ladevorgang abgebrochen.');
+      }
+      if (timedOut) {
+        throw new LichessImportError(
+          'Zeitüberschreitung beim Laden von Lichess. Bitte versuche es erneut.',
+        );
+      }
+      throw new LichessImportError(
+        'Lichess konnte nicht erreicht werden. Bitte prüfe deine Internetverbindung und versuche es erneut.',
+      );
     }
-    throw new LichessImportError(
-      'Lichess konnte nicht erreicht werden. Bitte prüfe deine Internetverbindung und versuche es erneut.',
-    );
+
+    if (response.status === 404) {
+      throw new LichessImportError(
+        `Lichess-Partie „${id}“ wurde nicht gefunden. Bitte prüfe den Link oder ob die Partie öffentlich ist.`,
+      );
+    }
+    if (response.status === 429) {
+      throw new LichessImportError(
+        'Lichess hat die Anfrage vorübergehend begrenzt (Rate-Limit). Bitte warte einen Moment.',
+      );
+    }
+    if (!response.ok) {
+      throw new LichessImportError(
+        `Lichess-Export fehlgeschlagen (HTTP ${response.status}). Bitte versuche es später erneut.`,
+      );
+    }
+
+    // Race body reading against abort signal in case a mock or stream ignores controller.signal on .text()
+    const abortRace = new Promise<never>((_, reject) => {
+      if (controller.signal.aborted) {
+        reject(new Error('aborted'));
+        return;
+      }
+      controller.signal.addEventListener('abort', () => reject(new Error('aborted')), {
+        once: true,
+      });
+    });
+
+    let bodyText: string;
+    try {
+      bodyText = await Promise.race([response.text(), abortRace]);
+    } catch {
+      if (options.signal?.aborted) {
+        throw new LichessImportError('Ladevorgang abgebrochen.');
+      }
+      if (timedOut) {
+        throw new LichessImportError(
+          'Zeitüberschreitung beim Lesen der Lichess-Antwort. Bitte versuche es erneut.',
+        );
+      }
+      throw new LichessImportError('Die Antwort von Lichess konnte nicht gelesen werden.');
+    }
+
+    try {
+      data = JSON.parse(bodyText) as RawLichessGameResponse;
+    } catch {
+      throw new LichessImportError('Die Antwort von Lichess konnte nicht gelesen werden.');
+    }
   } finally {
     clearTimeout(timer);
     options.signal?.removeEventListener('abort', onOuterAbort);
-  }
-
-  if (response.status === 404) {
-    throw new LichessImportError(
-      `Lichess-Partie „${id}“ wurde nicht gefunden. Bitte prüfe den Link oder ob die Partie öffentlich ist.`,
-    );
-  }
-  if (response.status === 429) {
-    throw new LichessImportError(
-      'Lichess hat die Anfrage vorübergehend begrenzt (Rate-Limit). Bitte warte einen Moment.',
-    );
-  }
-  if (!response.ok) {
-    throw new LichessImportError(
-      `Lichess-Export fehlgeschlagen (HTTP ${response.status}). Bitte versuche es später erneut.`,
-    );
-  }
-
-  let data: RawLichessGameResponse;
-  try {
-    data = (await response.json()) as RawLichessGameResponse;
-  } catch {
-    throw new LichessImportError('Die Antwort von Lichess konnte nicht gelesen werden.');
   }
 
   if (data.variant && data.variant !== 'standard') {
@@ -371,14 +413,20 @@ export async function fetchLichessGame(
       }
       if (typeof rawEntry.best === 'string' && rawEntry.best.trim()) {
         plyAnalysis.bestUci = rawEntry.best.trim();
-        const bestDe = uciToGermanSanOnFen(fenBefore, plyAnalysis.bestUci);
-        if (bestDe) plyAnalysis.bestSanDe = bestDe;
+        const bestSan = uciToSanOnFen(fenBefore, plyAnalysis.bestUci);
+        if (bestSan) {
+          plyAnalysis.bestSanEn = bestSan.sanEn;
+          plyAnalysis.bestSanDe = bestSan.sanDe;
+        }
       }
       if (typeof rawEntry.variation === 'string' && rawEntry.variation.trim()) {
         const varEn = rawEntry.variation.trim().split(/\s+/).filter(Boolean);
         if (varEn.length > 0) {
           plyAnalysis.variationEn = varEn;
           plyAnalysis.variationDe = convertLineToGermanSan(varEn);
+          if (!plyAnalysis.bestSanEn) {
+            plyAnalysis.bestSanEn = varEn[0];
+          }
           if (!plyAnalysis.bestSanDe) {
             plyAnalysis.bestSanDe = plyAnalysis.variationDe[0];
           }
@@ -419,6 +467,8 @@ export async function fetchLichessGame(
   const canonicalId = (data.id && data.id.slice(0, 8)) || id;
   const winner: PieceColor | undefined =
     data.winner === 'white' ? 'w' : data.winner === 'black' ? 'b' : undefined;
+  const initialPly =
+    urlStartPly !== undefined ? Math.max(0, Math.min(urlStartPly, movesEn.length)) : undefined;
 
   return {
     id: canonicalId,
@@ -434,5 +484,6 @@ export async function fetchLichessGame(
     analysis,
     ...(userColor ? { userColor } : {}),
     initialOrientation,
+    ...(initialPly !== undefined ? { initialPly } : {}),
   };
 }

@@ -109,6 +109,26 @@ describe('sessionStorage', () => {
     expect(loaded[0].currentPly).toBe(2);
   });
 
+  it('throws a clear German error when localStorage.setItem fails (R11)', () => {
+    const quotaStorage: Storage = {
+      ...createMemoryStorage(),
+      setItem() {
+        throw new DOMException('QuotaExceededError');
+      },
+    };
+    expect(() =>
+      saveSession(
+        {
+          name: 'Test',
+          movesEn: ['e4'],
+          currentPly: 1,
+          boardOrientation: 'white',
+        },
+        quotaStorage,
+      ),
+    ).toThrow(/Speichern fehlgeschlagen/);
+  });
+
   it('builds sensible default German session names', () => {
     expect(buildDefaultSessionName('Italienische Partie: Giuoco Piano', 6)).toBe(
       'Italienische Partie (Zug 3)',
