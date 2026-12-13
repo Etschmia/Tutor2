@@ -198,4 +198,78 @@ describe('positionBriefing', () => {
     expect(briefing.summaryText).toContain('PATZER-HINWEIS');
     expect(briefing.summaryText).toContain('Anlass: Nutzerzug');
   });
+
+  it('formats loaded Lichess game turning points, current-ply analysis, user color, and Ausprobier-Modus', async () => {
+    const chess = new ChessService();
+    chess.loadMoves(
+      ['e4', 'e5', 'Nf3', 'd5', 'Nxe5', 'Bd6', 'd4', 'dxe4', 'Nc3', 'Nf6', 'Bg5', 'O-O', 'Nxe4'],
+      13,
+    );
+
+    const lichessGame = {
+      id: '94acWBXe',
+      url: 'https://lichess.org/94acWBXe',
+      white: { name: 'RitterRunkel', rating: 1583 },
+      black: { name: 'Alexdem51', rating: 1590 },
+      winner: 'b' as const,
+      movesEn: ['e4', 'e5', 'Nf3', 'd5', 'Nxe5', 'Bd6', 'd4', 'dxe4', 'Nc3', 'Nf6', 'Bg5', 'O-O', 'Nxe4'],
+      userColor: 'w' as const,
+      initialOrientation: 'white' as const,
+      analysis: {
+        13: {
+          ply: 13,
+          evalCp: -239,
+          bestUci: 'd1d2',
+          bestSanDe: 'Dd2',
+          variationEn: ['Qd2', 'Nbd7', 'O-O-O'],
+          variationDe: ['Dd2', 'Sbd7', '0-0-0'],
+          judgment: {
+            name: 'Blunder' as const,
+            glyph: '??' as const,
+            comment: 'Blunder. Qd2 was best.',
+          },
+        },
+      },
+    };
+
+    const loadBriefing = await buildPositionBriefing(
+      { chess },
+      {
+        skillLevel: 'advanced',
+        reason: 'load_lichess_game',
+        boardOrientation: 'white',
+        lichessGame,
+        includeStockfish: false,
+        includeExplorer: false,
+      },
+    );
+
+    expect(loadBriefing.reason).toBe('load_lichess_game');
+    expect(loadBriefing.currentLichessAnalysis?.bestSanDe).toBe('Dd2');
+    expect(loadBriefing.summaryText).toContain('Anlass: Lichess-Partie geladen');
+    expect(loadBriefing.summaryText).toContain('Nutzer spielte: Weiß');
+    expect(loadBriefing.summaryText).toContain('Wendepunkte/Patzer in der Partie: 7. Sxe4?? (besser: Dd2)');
+    expect(loadBriefing.summaryText).toContain(
+      'Lichess-Analyse zu diesem Zug: ?? (Patzer). Besser wäre Dd2 gewesen. Bessere Variante: Dd2 Sbd7 0-0-0.',
+    );
+
+    // Side-line Ausprobier-Modus suppresses current-ply original judgment and announces side-line
+    const sideLineBriefing = await buildPositionBriefing(
+      { chess },
+      {
+        skillLevel: 'advanced',
+        reason: 'user_move',
+        boardOrientation: 'white',
+        lichessGame,
+        isExploringSideLine: true,
+        sideLineBranchPly: 12,
+        includeStockfish: false,
+        includeExplorer: false,
+      },
+    );
+
+    expect(sideLineBriefing.isExploringSideLine).toBe(true);
+    expect(sideLineBriefing.currentLichessAnalysis).toBeUndefined();
+    expect(sideLineBriefing.summaryText).toContain('Ausprobier-Modus (Abweichung ab Zug 7)');
+  });
 });

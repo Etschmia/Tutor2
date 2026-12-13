@@ -65,6 +65,20 @@ describe('ChessService', () => {
     expect(svc.getFen()).toBe(STANDARD_START_FEN);
   });
 
+  it('loads a full move list and positions at requested targetPly via loadMoves', () => {
+    const svc = new ChessService();
+    const res = svc.loadMoves(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], 1);
+    expect(res).toEqual({ loadedCount: 6, currentPly: 1 });
+    expect(svc.getPly()).toBe(1);
+    expect(svc.getHistory()).toHaveLength(6);
+    expect(svc.getLastMove()?.sanDe).toBe('e4');
+    expect(svc.canRedo()).toBe(true);
+
+    // Jumping to ply 6 reaches the end cleanly
+    expect(svc.jumpToPly(6)).toBe(true);
+    expect(svc.getLastMove()?.sanDe).toBe('Lc5');
+  });
+
   describe('strict local guardrail for all 5 tutor tools', () => {
     it('replaces previous highlights by default (M3), supports replace:false merge, and rejects invalid squares/colors', () => {
       const svc = new ChessService();

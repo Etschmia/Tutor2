@@ -298,6 +298,30 @@ export class ChessService {
     this.annotations = { highlights: [], arrows: [] };
   }
 
+  /**
+   * Resets the game to the standard starting position, loads an English/German SAN
+   * move list into history, and positions the board at `targetPly` (default: end of list).
+   */
+  loadMoves(
+    moves: readonly string[],
+    targetPly?: number,
+  ): { loadedCount: number; currentPly: number } {
+    this.reset(STANDARD_START_FEN);
+    for (const move of moves) {
+      const played = this.playMove(move);
+      if (!played) break;
+    }
+    const desiredPly =
+      typeof targetPly === 'number' && Number.isInteger(targetPly)
+        ? Math.max(0, Math.min(targetPly, this.history.length))
+        : this.history.length;
+    this.jumpToPly(desiredPly);
+    return {
+      loadedCount: this.history.length,
+      currentPly: this.currentPly,
+    };
+  }
+
   /** Clears current board highlights and arrows. */
   clearAnnotations(): BoardAnnotations {
     this.annotations = { highlights: [], arrows: [] };

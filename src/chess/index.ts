@@ -58,6 +58,25 @@ export {
 } from './lichessExplorer';
 
 export {
+  parseLichessGameUrl,
+  parseLichessGameUrlDetailed,
+  fetchLichessGame,
+  LichessImportError,
+  type ParsedLichessUrl,
+  type ParseLichessUrlResult,
+  type FetchLichessGameOptions,
+} from './lichessGameImport';
+
+export {
+  SAVED_SESSIONS_STORAGE_KEY,
+  loadSavedSessions,
+  saveSession,
+  deleteSavedSession,
+  buildDefaultSessionName,
+  type SaveSessionInput,
+} from './sessionStorage';
+
+export {
   formatEvalScore,
   formatBriefingReason,
   formatBriefingSummary,

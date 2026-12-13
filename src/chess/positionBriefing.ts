@@ -2,6 +2,9 @@ import type {
   BoardOrientation,
   BriefingReason,
   ExplorerMove,
+  LichessJudgmentName,
+  LichessPlyAnalysis,
+  LoadedLichessGame,
   MoveRecord,
   OpeningInfo,
   PieceColor,
@@ -14,11 +17,17 @@ import type { ExplorerRatingPreset } from '../types/live';
 import type { ChessService } from './chessService';
 import type { ExplorerResult, LichessExplorerClient } from './lichessExplorer';
 import type { OpeningsDatabase } from './openingsDb';
-import { formatMoveList } from './sanGerman';
+import { formatMoveList, toGermanSan } from './sanGerman';
 import { analyzeMoveQuality, type StockfishClient } from './stockfishClient';
 import type { TrapsIndex } from './trapsDb';
 
 const DEFAULT_EXPLORER_GRACE_MS = 350;
+
+const JUDGMENT_DE: Record<LichessJudgmentName, string> = {
+  Inaccuracy: 'Ungenauigkeit',
+  Mistake: 'Fehler',
+  Blunder: 'Patzer',
+};
 
 export interface PositionBriefingInput {
   fen: string;
@@ -35,6 +44,10 @@ export interface PositionBriefingInput {
   skillLevel: SkillLevel;
   reason?: BriefingReason;
   boardOrientation?: BoardOrientation;
+  lichessGame?: LoadedLichessGame;
+  currentLichessAnalysis?: LichessPlyAnalysis;
+  isExploringSideLine?: boolean;
+  sideLineBranchPly?: number;
   isCheck: boolean;
   isCheckmate: boolean;
   isStalemate: boolean;
@@ -64,6 +77,12 @@ export interface BuildBriefingOptions {
   reason?: BriefingReason;
   /** Player's current board perspective (M4). */
   boardOrientation?: BoardOrientation;
+  /** Loaded Lichess game metadata when reviewing an imported game */
+  lichessGame?: LoadedLichessGame;
+  /** True when user deviated into temporary side-line exploration */
+  isExploringSideLine?: boolean;
+  /** 0-based ply where the side-line branched off from the loaded Lichess game */
+  sideLineBranchPly?: number;
   movetimeMs?: number;
   includeStockfish?: boolean;
   includeExplorer?: boolean;
@@ -102,15 +121,111 @@ export function formatBriefingReason(reason: BriefingReason | undefined, ply: nu
       return 'Sitzungsstart (aktueller Brettstand)';
     case 'reconnect':
       return 'Wiederverbunden (aktueller Brettstand)';
+    case 'load_session':
+      return 'Gespeicherte Sitzung geladen';
+    case 'load_lichess_game':
+      return 'Lichess-Partie geladen';
+    case 'restore_game':
+      return 'Originalpartie wiederhergestellt';
     default:
       return null;
   }
 }
 
+function formatLichessTurningPoints(game: LoadedLichessGame): string | null {
+  const entries = Object.values(game.analysis)
+    .filter((a) => a.judgment !== undefined)
+    .sort((a, b) => a.ply - b.ply);
+
+  if (entries.length === 0) return null;
+
+  // Prefer Blunders & Mistakes; fall back to Inaccuracies if none exist
+  const major = entries.filter(
+    (e) => e.judgment?.name === 'Blunder' || e.judgment?.name === 'Mistake',
+  );
+  const chosen = (major.length > 0 ? major : entries).slice(0, 6);
+
+  const items = chosen.map((entry) => {
+    const moveNum = Math.ceil(entry.ply / 2);
+    const isWhite = entry.ply % 2 === 1;
+    const prefix = isWhite ? `${moveNum}.` : `${moveNum}…`;
+    const playedEn = game.movesEn[entry.ply - 1] ?? '';
+    const playedDe = playedEn ? toGermanSan(playedEn) : `#${entry.ply}`;
+    const glyph = entry.judgment?.glyph ?? '';
+    const better = entry.bestSanDe ? ` (besser: ${entry.bestSanDe})` : '';
+    return `${prefix} ${playedDe}${glyph}${better}`;
+  });
+
+  return items.join(', ');
+}
+
+function formatLichessGameContext(input: PositionBriefingInput): string[] {
+  const game = input.lichessGame;
+  if (!game) return [];
+
+  const out: string[] = [];
+  const whiteLabel = game.white.rating ? `${game.white.name} (${game.white.rating})` : game.white.name;
+  const blackLabel = game.black.rating ? `${game.black.name} (${game.black.rating})` : game.black.name;
+  const winnerLabel =
+    game.winner === 'w'
+      ? 'Ergebnis: 1-0 (Weiß gewinnt)'
+      : game.winner === 'b'
+        ? 'Ergebnis: 0-1 (Schwarz gewinnt)'
+        : game.status
+          ? `Status: ${game.status}`
+          : '';
+  const userColorLabel =
+    game.userColor === 'w'
+      ? ' | Nutzer spielte: Weiß'
+      : game.userColor === 'b'
+        ? ' | Nutzer spielte: Schwarz'
+        : '';
+
+  out.push(
+    `Lichess-Partie: Weiß ${whiteLabel} vs. Schwarz ${blackLabel}${
+      winnerLabel ? ` | ${winnerLabel}` : ''
+    }${userColorLabel}`,
+  );
+
+  // Include compact overview of key mistakes/blunders on game load / restore / session load
+  if (
+    input.reason === 'load_lichess_game' ||
+    input.reason === 'restore_game' ||
+    input.reason === 'load_session'
+  ) {
+    const turningPoints = formatLichessTurningPoints(game);
+    if (turningPoints) {
+      out.push(`Wendepunkte/Patzer in der Partie: ${turningPoints}`);
+    } else {
+      out.push('Lichess-Serveranalyse: nicht vorhanden (lokaler Stockfish bewertet laufend).');
+    }
+  }
+
+  if (input.isExploringSideLine) {
+    const branchMoveNum = Math.max(1, Math.ceil(((input.sideLineBranchPly ?? 0) + 1) / 2));
+    out.push(
+      `Ausprobier-Modus (Abweichung ab Zug ${branchMoveNum}): Nutzer probiert gerade eine eigene Variante abseits der Originalpartie aus.`,
+    );
+  } else if (input.currentLichessAnalysis?.judgment) {
+    const j = input.currentLichessAnalysis.judgment;
+    const jDe = JUDGMENT_DE[j.name];
+    const bestPart = input.currentLichessAnalysis.bestSanDe
+      ? ` Besser wäre ${input.currentLichessAnalysis.bestSanDe} gewesen.`
+      : '';
+    const varPart =
+      input.currentLichessAnalysis.variationDe && input.currentLichessAnalysis.variationDe.length > 0
+        ? ` Bessere Variante: ${input.currentLichessAnalysis.variationDe.slice(0, 5).join(' ')}.`
+        : '';
+    out.push(`Lichess-Analyse zu diesem Zug: ${j.glyph} (${jDe}).${bestPart}${varPart}`);
+  }
+
+  return out;
+}
+
 /**
  * Formats a compact, structured silent Board->Tutor briefing text (`PLAN.md` Section 4A)
  * so Gemini Live knows the exact reason, board perspective, move, opening, engine truth,
- * practical replies, and Stockfish-verified traps without hallucinating tactics.
+ * practical replies, Stockfish-verified traps, and Lichess game review context.
  */
 export function formatBriefingSummary(input: PositionBriefingInput): string {
   const lines: string[] = [];
@@ -131,12 +246,18 @@ export function formatBriefingSummary(input: PositionBriefingInput): string {
     lines.push(`Spieler-Perspektive: ${orientLabel}`);
   }
 
+  // Loaded Lichess game metadata, turning points, current-ply analysis, or Ausprobier-Modus
+  lines.push(...formatLichessGameContext(input));
+
   if (input.reason === 'reset' || (!input.lastMove && input.ply === 0)) {
     lines.push('Stellung: Grundstellung (Partiebeginn)');
   } else if (input.lastMove) {
     const mover = input.lastMove.color === 'w' ? 'Weiß' : 'Schwarz';
     const prefix =
-      input.reason === 'navigate'
+      input.reason === 'navigate' ||
+      input.reason === 'load_lichess_game' ||
+      input.reason === 'load_session' ||
+      input.reason === 'restore_game'
         ? 'Letzter Zug bis zu dieser Stelle'
         : input.reason === 'tutor_move'
           ? 'Tutorzug'
@@ -202,7 +323,6 @@ export function formatBriefingSummary(input: PositionBriefingInput): string {
     lines.push(`Praxis-Züge${pool}: ${moveSummary}`);
   }
 
-  // H6: Clearly distinguish already-triggered traps vs potential traps
   if (input.traps.length > 0) {
     for (const trap of input.traps.slice(0, 2)) {
       const winner = trap.sideToBenefit === 'w' ? 'Weiß' : 'Schwarz';
@@ -243,6 +363,16 @@ export function createPositionBriefing(input: PositionBriefingInput): PositionBr
     skillLevel: input.skillLevel,
     ...(input.reason !== undefined ? { reason: input.reason } : {}),
     ...(input.boardOrientation !== undefined ? { boardOrientation: input.boardOrientation } : {}),
+    ...(input.lichessGame !== undefined ? { lichessGame: input.lichessGame } : {}),
+    ...(input.currentLichessAnalysis !== undefined
+      ? { currentLichessAnalysis: input.currentLichessAnalysis }
+      : {}),
+    ...(input.isExploringSideLine !== undefined
+      ? { isExploringSideLine: input.isExploringSideLine }
+      : {}),
+    ...(input.sideLineBranchPly !== undefined
+      ? { sideLineBranchPly: input.sideLineBranchPly }
+      : {}),
     isCheck: input.isCheck,
     isCheckmate: input.isCheckmate,
     isStalemate: input.isStalemate,
@@ -299,11 +429,15 @@ export async function buildPositionBriefing(
   const opening = deps.openings ? deps.openings.lookupHistory(activeFens) : null;
   const traps = deps.traps ? deps.traps.findTraps(fen) : [];
 
+  const currentLichessAnalysis =
+    !options.isExploringSideLine && options.lichessGame && ply > 0
+      ? options.lichessGame.analysis[ply]
+      : undefined;
+
   const includeStockfish = options.includeStockfish ?? true;
   const includeExplorer = options.includeExplorer ?? true;
   const explorerGraceMs = options.explorerGraceMs ?? DEFAULT_EXPLORER_GRACE_MS;
 
-  // Start Lichess Explorer in parallel immediately (with its own abort controller so grace-timeout can cancel)
   const explorerController = new AbortController();
   const onOuterAbort = () => explorerController.abort();
   options.signal?.addEventListener('abort', onOuterAbort, { once: true });
@@ -318,7 +452,6 @@ export async function buildPositionBriefing(
         })
       : Promise.resolve({ moves: [], source: 'fallback', poolLabel: '' });
 
-  // Run Stockfish evaluation and report it immediately via `onStockfishEval` (M2)
   let stockfish: StockfishEval | null = null;
   if (includeStockfish && deps.stockfish) {
     stockfish = await deps.stockfish.evaluateSafe(fen, {
@@ -329,19 +462,21 @@ export async function buildPositionBriefing(
     });
 
     if (stockfish) {
-      // M2: Cache immediately before any fallback or Lichess wait!
       options.onStockfishEval?.(fen, stockfish);
 
-      // M2: If previousEval was missing for a played move, backfill it quickly so blunders never get dropped
       const previousFen =
-        options.previousFen ?? (activeFens.length >= 2 ? activeFens[activeFens.length - 2] : undefined);
+        options.previousFen ??
+        (activeFens.length >= 2 ? activeFens[activeFens.length - 2] : undefined);
       const shouldBackfillPrev =
         !options.previousEval &&
         lastMove !== null &&
         previousFen !== undefined &&
         !options.signal?.aborted &&
         options.reason !== 'navigate' &&
-        options.reason !== 'reset';
+        options.reason !== 'reset' &&
+        options.reason !== 'load_session' &&
+        options.reason !== 'load_lichess_game' &&
+        options.reason !== 'restore_game';
 
       if (shouldBackfillPrev) {
         const prevEval = await deps.stockfish.evaluateSafe(previousFen, {
@@ -363,11 +498,9 @@ export async function buildPositionBriefing(
     }
   }
 
-  // Wait at most `explorerGraceMs` after Stockfish finishes so slow Lichess never stalls briefings (M2)
   let explorerResult: ExplorerResult;
   if (includeExplorer && deps.explorer && !status.isGameOver) {
     explorerResult = await settleExplorerWithinGrace(explorerPromise, explorerGraceMs);
-    // Cancel still-pending explorer request if grace window expired
     explorerController.abort();
   } else {
     explorerResult = { moves: [], source: 'fallback', poolLabel: '' };
@@ -390,6 +523,10 @@ export async function buildPositionBriefing(
     skillLevel: options.skillLevel,
     reason: options.reason,
     boardOrientation: options.boardOrientation,
+    lichessGame: options.lichessGame,
+    currentLichessAnalysis,
+    isExploringSideLine: options.isExploringSideLine,
+    sideLineBranchPly: options.sideLineBranchPly,
     isCheck: status.isCheck,
     isCheckmate: status.isCheckmate,
     isStalemate: status.isStalemate,
