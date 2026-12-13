@@ -8,6 +8,7 @@ export type BriefingReason =
   | 'user_move'
   | 'tutor_move'
   | 'navigate'
+  | 'flip_board'
   | 'reset'
   | 'skill_change'
   | 'session_start'
@@ -29,6 +30,8 @@ export interface LichessPlyAnalysis {
   mate?: number;
   /** Best engine move in UCI notation (when blunder/mistake/inaccuracy occurred) */
   bestUci?: string;
+  /** Best engine move in English SAN */
+  bestSanEn?: string;
   /** Best engine move in German SAN */
   bestSanDe?: string;
   /** Better line in English SAN */
@@ -68,6 +71,8 @@ export interface LoadedLichessGame {
   userColor?: PieceColor;
   /** Recommended initial board orientation */
   initialOrientation: BoardOrientation;
+  /** Optional starting ply parsed from URL `#<ply>` hash anchor (0..movesEn.length) */
+  initialPly?: number;
 }
 
 export interface SavedSession {

@@ -67,6 +67,10 @@ export interface DrawArrowsArgs {
 export interface DemonstrateLineArgs {
   moves: string[];
   returnToCurrent?: boolean;
+  /** Start demonstration from the position immediately BEFORE the last played move (e.g. to show a better alternative) */
+  startBeforeLastMove?: boolean;
+  /** Optional explicit 0-based ply index from which to branch the demonstration */
+  fromPly?: number;
 }
 
 export interface PlayMoveArgs {
