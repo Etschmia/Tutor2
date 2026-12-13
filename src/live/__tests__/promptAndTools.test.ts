@@ -37,6 +37,10 @@ describe('systemPrompt', () => {
       expect(prompt).toContain('Zurückgeblättert');
       expect(prompt).toContain('Neue Partie');
       expect(prompt).toContain('Brettausrichtung');
+      expect(prompt).toContain('Lichess-Partie');
+      expect(prompt).toContain('Lichess-Analyse');
+      expect(prompt).toContain('Ausprobier-Modus');
+      expect(prompt).toContain('Originalpartie');
     }
 
     // Beginner-specific guidance
