@@ -15,6 +15,15 @@ describe('openingsDb', () => {
     expect(db.size).toBeGreaterThan(3500);
   });
 
+  it('contains zero remaining untranslated core English chess terms across all 3,865 German names (N5)', () => {
+    const englishLeakRe =
+      /\b(Pawn|Knight|Bishop|Rook|Queen|King|Delayed|Exchange|Poisoned|Accepted|Declined|Deferred|Countergambit|Variation|Defense|Attack|Opening)\b/;
+    const leaks = Object.values(raw)
+      .map(([, nameDe]) => nameDe)
+      .filter((nameDe) => englishLeakRe.test(nameDe));
+    expect(leaks).toEqual([]);
+  });
+
   it('recognizes iconic openings with German names and ECO codes', () => {
     const chess = new Chess();
     for (const m of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']) chess.move(m);
@@ -26,11 +35,9 @@ describe('openingsDb', () => {
   });
 
   it('is transposition-safe across different move orders reaching the same position', () => {
-    // Line 1: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5
     const a = new Chess();
     for (const m of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']) a.move(m);
 
-    // Line 2: 1. e4 e5 2. Bc4 Bc5 3. Nf3 Nc6 (different move order -> same FEN)
     const b = new Chess();
     for (const m of ['e4', 'e5', 'Bc4', 'Bc5', 'Nf3', 'Nc6']) b.move(m);
 
@@ -48,7 +55,6 @@ describe('openingsDb', () => {
       chess.move(m);
       fens.push(chess.fen());
     }
-    // Current odd sideline is likely out of ECO book, but history lookup finds Giuoco Piano
     const deepest = db.lookupHistory(fens);
     expect(deepest).not.toBeNull();
     expect(deepest?.nameDe).toContain('Italienische Partie');
