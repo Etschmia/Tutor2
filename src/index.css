@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@theme {
+  /* Proven Lichess dark theme palette */
+  --color-lichess-bg: #262421;
+  --color-lichess-surface: #302e2b;
+  --color-lichess-surface-alt: #211f1d;
+  --color-lichess-panel: #2b2926;
+  --color-lichess-border: #3d3a35;
+  --color-lichess-text: #e5e2dc;
+  --color-lichess-muted: #9e9b95;
+
+  /* Classic Lichess board colors */
+  --color-board-light: #f0d9b5;
+  --color-board-dark: #b58863;
+
+  /* Semantic accents */
+  --color-accent-green: #769656;
+  --color-accent-green-hover: #84a662;
+  --color-accent-gold: #d4af37;
+  --color-accent-red: #d64545;
+
+  /* Typography */
+  --font-sans: "Atkinson Hyperlegible", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-primary: #262421;
+  --bg-panel: #2b2926;
+  --bg-elevated: #312e2b;
+  --border-subtle: #3d3a35;
+  --board-light: #f0d9b5;
+  --board-dark: #b58863;
+  --accent-green: #769656;
+  --accent-gold: #d4af37;
+  --accent-red: #d64545;
+  --text-primary: #e5e2dc;
+  --text-muted: #9e9b95;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+/* Calm, unobtrusive scrollbars for the move list and modal */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #4a4742 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #4a4742;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #625e57;
+}
+
+/* Subtle pulse for live voice indicator */
+@keyframes tutor-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+}
+
+.animate-tutor-pulse {
+  animation: tutor-pulse 1.8s ease-in-out infinite;
+}
+
+/* Preview mode board frame highlight */
+.board-preview-ring {
+  box-shadow:
+    0 0 0 3px var(--accent-gold),
+    0 0 24px rgba(212, 175, 55, 0.28);
+}
