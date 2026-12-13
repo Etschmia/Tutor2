@@ -6,6 +6,7 @@ import {
   type FunctionCall,
   type FunctionResponse,
   type LiveCallbacks,
+  type LiveClientContextUpdate,
   type LiveConnectConfig,
   type LiveSendClientContentParameters,
   type LiveSendRealtimeInputParameters,
@@ -21,6 +22,8 @@ import {
   AUDIO_INPUT_MIME_TYPE,
   DEFAULT_INACTIVITY_MINUTES,
   DEFAULT_LIVE_MODEL,
+  MAX_RECONNECT_ATTEMPTS,
+  MIC_PAUSE_SUSPEND_MS,
   SPEECH_RMS_THRESHOLD,
   USER_SPEAKING_HOLD_MS,
   supportsNonBlockingTools,
@@ -34,6 +37,7 @@ export interface LiveSessionHandle {
   sendRealtimeInput(params: LiveSendRealtimeInputParameters): void;
   sendClientContent(params: LiveSendClientContentParameters): void;
   sendToolResponse(params: LiveSendToolResponseParameters): void;
+  sendContextUpdate?: (params: LiveClientContextUpdate) => void;
   close(): void;
 }
 
@@ -82,6 +86,12 @@ export interface GeminiLiveClientOptions {
   callbacks?: GeminiLiveClientCallbacks;
   /** Default thinking level fallback if `settings.thinkingLevel` is omitted (default `ThinkingLevel.MINIMAL`) */
   thinkingLevel?: ThinkingLevel;
+  /** Duration (ms) of continuous mic pause before suspending the WebSocket (default 90_000 ms; 0 disables) */
+  micPauseSuspendMs?: number;
+  /** Maximum automatic reconnect attempts on GoAway / unexpected close (default 3) */
+  maxReconnectAttempts?: number;
+  /** Base reconnect delay (ms) for exponential backoff on unexpected disconnects (default 300 ms) */
+  reconnectBaseDelayMs?: number;
   /** Injectable Live API connector (defaults to `@google/genai` `GoogleGenAI.live.connect`) */
   connectSession?: LiveConnectFn;
   /** Injectable AudioCapture factory for tests */
@@ -122,6 +132,11 @@ function formatFallbackBriefing(briefing: PositionBriefing): string {
     lines.push('Ausgangsstellung');
   }
   lines.push(`Am Zug: ${briefing.turn === 'w' ? 'Weiß' : 'Schwarz'}`);
+  if (briefing.boardOrientation) {
+    lines.push(
+      `Brettausrichtung: ${briefing.boardOrientation === 'black' ? 'Schwarz unten' : 'Weiß unten'}`,
+    );
+  }
   lines.push(`FEN: ${briefing.fen}`);
   if (briefing.opening) {
     lines.push(`Eröffnung: ${briefing.opening.nameDe} (${briefing.opening.eco})`);
@@ -153,42 +168,132 @@ function formatFallbackBriefing(briefing: PositionBriefing): string {
   return lines.join('\n');
 }
 
-function formatCloseReason(event: CloseEvent): string {
-  const reason = event.reason?.trim() || '';
+function classifyCloseReasonText(reason: string): 'inactivity' | 'quota' | 'auth' | 'model' | null {
   const lower = reason.toLowerCase();
+  if (!lower) {
+    return null;
+  }
 
+  // Strict evaluation order per H7: inactivity -> quota -> API key/permission -> model
   if (
-    event.code === 1008 ||
-    lower.includes('api key') ||
-    lower.includes('permission') ||
-    lower.includes('unauthorized')
+    lower.includes('inactivity') ||
+    lower.includes('idle') ||
+    lower.includes('timed out') ||
+    lower.includes('timeout')
   ) {
-    return 'API-Key ungültig oder fehlende Berechtigung für die Gemini Live API. Bitte API-Key in den Einstellungen prüfen.';
+    return 'inactivity';
   }
-  if (event.code === 1007 || lower.includes('model') || lower.includes('not found')) {
-    return reason
-      ? `Modell- oder Konfigurationsfehler: ${reason}`
-      : 'Das gewählte Gemini-Live-Modell oder die Konfiguration wurde vom Server abgelehnt. Bitte Modell in den Einstellungen prüfen.';
+  if (
+    lower.includes('quota') ||
+    lower.includes('resource_exhausted') ||
+    lower.includes('rate limit')
+  ) {
+    return 'quota';
   }
-  if (lower.includes('quota') || lower.includes('resource_exhausted')) {
-    return 'API-Kontingent erschöpft. Bitte Kontingent in Google AI Studio prüfen.';
+  if (
+    lower.includes('api key') ||
+    lower.includes('api_key') ||
+    lower.includes('permission') ||
+    lower.includes('unauthorized') ||
+    lower.includes('unauthenticated') ||
+    lower.includes('invalid key')
+  ) {
+    return 'auth';
   }
-  if (reason) {
-    return `Verbindung unerwartet getrennt (${event.code}): ${reason}`;
+  if (
+    lower.includes('model') ||
+    lower.includes('not found') ||
+    lower.includes('not supported') ||
+    lower.includes('invalid argument')
+  ) {
+    return 'model';
   }
-  return `Verbindung unerwartet getrennt (Code ${event.code}).`;
+  return null;
+}
+
+/**
+ * Formats a WebSocket CloseEvent into an accurate German error message.
+ * Evaluates server reason text FIRST (inactivity -> quota -> API key -> model),
+ * only falling back to close codes if text gives no match, and always preserves the original server text.
+ */
+export function formatCloseReason(event: Pick<CloseEvent, 'code' | 'reason'>): string {
+  const reason = event.reason?.trim() || '';
+  const suffix = reason ? `${event.code}: ${reason}` : `Code ${event.code}`;
+  const category = classifyCloseReasonText(reason);
+
+  if (category === 'inactivity') {
+    return `Verbindung wegen Inaktivität vom Server beendet (${suffix}).`;
+  }
+  if (category === 'quota') {
+    return `API-Kontingent erschöpft. Bitte Kontingent in Google AI Studio prüfen (${suffix}).`;
+  }
+  if (category === 'auth') {
+    return `API-Key ungültig oder fehlende Berechtigung für die Gemini Live API. Bitte API-Key in den Einstellungen prüfen (${suffix}).`;
+  }
+  if (category === 'model') {
+    return `Das gewählte Gemini-Live-Modell oder die Konfiguration wurde vom Server abgelehnt. Bitte Modell in den Einstellungen prüfen (${suffix}).`;
+  }
+
+  // Fallback to WebSocket close codes only when reason text yielded no classification
+  if (event.code === 1008) {
+    return `Verbindung aus Richtlinien- oder Berechtigungsgründen abgelehnt (${suffix}).`;
+  }
+  if (event.code === 1007) {
+    return `Ungültige Anfrage- oder Modellkonfiguration (${suffix}).`;
+  }
+  if (event.code === 1011) {
+    return `Interner Serverfehler der Gemini Live API (${suffix}).`;
+  }
+  return `Verbindung unerwartet getrennt (${suffix}).`;
+}
+
+function isFatalCloseEvent(event: Pick<CloseEvent, 'code' | 'reason'>): boolean {
+  const category = classifyCloseReasonText(event.reason?.trim() || '');
+  if (category === 'auth' || category === 'model' || category === 'quota') {
+    return true;
+  }
+  if (category === 'inactivity') {
+    return false;
+  }
+  // 1007 = invalid payload/config; retrying the exact same setup won't succeed
+  return event.code === 1007;
+}
+
+async function stopLocalAudio(
+  capture: AudioCaptureLike | null,
+  playback: AudioPlaybackLike | null,
+): Promise<void> {
+  if (capture) {
+    try {
+      await capture.stop();
+    } catch {
+      // Ignore cleanup errors on stale capture
+    }
+  }
+  if (playback) {
+    try {
+      await playback.close();
+    } catch {
+      // Ignore cleanup errors on stale playback
+    }
+  }
 }
 
 /**
  * BYOK browser controller for Google Gemini Live API sessions.
  * Manages WebSocket setup, 16 kHz mic streaming, 24 kHz audio playback,
  * non-blocking board tool dispatch with chess.js guardrail responses,
- * instant barge-in flushing, silent board context briefings, and inactivity auto-disconnect.
+ * instant barge-in flushing, silent/prompting board context briefings,
+ * Session Resumption (GoAway / transient drops / 90s mic-pause suspend),
+ * and configurable inactivity auto-disconnect.
  */
 export class GeminiLiveClient {
   private readonly toolExecutor: ToolExecutor;
   private readonly callbacks: GeminiLiveClientCallbacks;
   private readonly defaultThinkingLevel: ThinkingLevel;
+  private readonly micPauseSuspendMs: number;
+  private readonly maxReconnectAttempts: number;
+  private readonly reconnectBaseDelayMs: number;
   private readonly connectSessionFn: LiveConnectFn;
   private readonly createAudioCaptureFn: (
     callbacks: AudioCaptureCallbacks,
@@ -202,25 +307,48 @@ export class GeminiLiveClient {
   private audioPlayback: AudioPlaybackLike | null = null;
 
   private status: LiveConnectionStatus = 'disconnected';
+  private lastSettings: LiveSettings | null = null;
   private activeModel = '';
   private activeThinkingLevel: ThinkingLevel = ThinkingLevel.MINIMAL;
+  private setupSkillLevel: SkillLevel = 'beginner';
   private inactivityMinutes = DEFAULT_INACTIVITY_MINUTES;
   private micMuted = false;
   private tutorMuted = false;
   private userSpeaking = false;
   private setupReady = false;
-  private connectionId = 0;
+  private tutorTurnActive = false;
+  private deferredPromptAfterTurn = false;
 
+  /** Incremented on every new connect() or disconnect() (logical session identity) */
+  private connectionId = 0;
+  /** Incremented on every WebSocket swap/suspend within the same logical session */
+  private activeSocketId = 0;
+
+  /** Session Resumption state (H3 & H4) */
+  private resumptionHandle: string | null = null;
+  private isReconnecting = false;
+  private reconnectAttempts = 0;
+  private suspendedForMicPause = false;
+
+  /** Latest state preserved across connecting / reconnecting / mic-pause suspend (M1 & H4) */
+  private latestBriefing: PositionBriefing | null = null;
   private pendingBoardUpdate: PendingBoardUpdate | null = null;
+  private pendingSkillLevelUpdate: SkillLevel | null = null;
+
   private cancelledToolCallIds = new Set<string>();
   private inactivityTimer: ReturnType<typeof setTimeout> | null = null;
   private userSpeakingTimer: ReturnType<typeof setTimeout> | null = null;
+  private micPauseSuspendTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: GeminiLiveClientOptions) {
     this.toolExecutor = options.toolExecutor;
     this.callbacks = options.callbacks ?? {};
     this.defaultThinkingLevel = options.thinkingLevel ?? ThinkingLevel.MINIMAL;
     this.activeThinkingLevel = this.defaultThinkingLevel;
+    this.micPauseSuspendMs = options.micPauseSuspendMs ?? MIC_PAUSE_SUSPEND_MS;
+    this.maxReconnectAttempts = options.maxReconnectAttempts ?? MAX_RECONNECT_ATTEMPTS;
+    this.reconnectBaseDelayMs = options.reconnectBaseDelayMs ?? 300;
     this.connectSessionFn = options.connectSession ?? defaultConnectSession;
     this.createAudioCaptureFn =
       options.createAudioCapture ?? ((cb, opt) => new AudioCapture(cb, opt));
@@ -233,7 +361,15 @@ export class GeminiLiveClient {
   }
 
   isConnected(): boolean {
-    return this.status === 'connected' && this.session !== null;
+    return this.status === 'connected' && (this.session !== null || this.suspendedForMicPause);
+  }
+
+  isSuspendedForMicPause(): boolean {
+    return this.suspendedForMicPause;
+  }
+
+  getResumptionHandle(): string | null {
+    return this.resumptionHandle;
   }
 
   async connect(
@@ -252,33 +388,51 @@ export class GeminiLiveClient {
     await this.disconnect();
 
     const myConnectionId = ++this.connectionId;
+    this.lastSettings = { ...settings, apiKey };
     this.activeModel = settings.model.trim() || DEFAULT_LIVE_MODEL;
     this.activeThinkingLevel = this.resolveThinkingLevel(settings.thinkingLevel);
+    this.setupSkillLevel = settings.skillLevel;
     this.inactivityMinutes =
       typeof settings.inactivityMinutes === 'number' && Number.isFinite(settings.inactivityMinutes)
         ? Math.max(0, settings.inactivityMinutes)
         : DEFAULT_INACTIVITY_MINUTES;
     this.setupReady = false;
+    this.tutorTurnActive = false;
+    this.deferredPromptAfterTurn = false;
+    this.resumptionHandle = null;
+    this.isReconnecting = false;
+    this.reconnectAttempts = 0;
+    this.suspendedForMicPause = false;
+    this.pendingSkillLevelUpdate = null;
     this.cancelledToolCallIds.clear();
-    this.pendingBoardUpdate = options?.initialBriefing
-      ? { briefing: options.initialBriefing, promptTutor: false }
-      : null;
+
+    if (options?.initialBriefing) {
+      this.latestBriefing = options.initialBriefing;
+      this.pendingBoardUpdate = { briefing: options.initialBriefing, promptTutor: false };
+    } else if (this.latestBriefing) {
+      this.pendingBoardUpdate = { briefing: this.latestBriefing, promptTutor: false };
+    } else {
+      this.pendingBoardUpdate = null;
+    }
 
     this.callbacks.onError?.(null);
     this.setStatus('connecting');
 
-    // Initialize audio playback within user click gesture so Safari/Chrome unlock AudioContext
-    const playback = this.createAudioPlaybackFn({
+    // Initialize local playback & capture; assign instance refs so disconnect() can cancel in-flight getUserMedia (H1)
+    const localPlayback = this.createAudioPlaybackFn({
       onSpeakingChange: (speaking) => {
         if (this.connectionId === myConnectionId) {
           this.callbacks.onTutorSpeakingChange?.(speaking);
+          if (!speaking) {
+            this.maybeFlushDeferredPrompt();
+          }
         }
       },
     });
-    playback.setMuted(this.tutorMuted);
-    this.audioPlayback = playback;
+    localPlayback.setMuted(this.tutorMuted);
+    this.audioPlayback = localPlayback;
 
-    const capture = this.createAudioCaptureFn({
+    const localCapture = this.createAudioCaptureFn({
       onPcmChunk: (_pcm, base64, rms) => {
         if (this.connectionId !== myConnectionId) {
           return;
@@ -296,85 +450,37 @@ export class GeminiLiveClient {
         }
       },
     });
-    this.audioCapture = capture;
+    this.audioCapture = localCapture;
 
     try {
-      await playback.resume();
-      await capture.start(this.micMuted);
-
+      await localPlayback.resume();
       if (this.connectionId !== myConnectionId) {
-        await this.cleanupResources();
+        // H2: clean up ONLY local resources; never touch a newer connection's instance fields
+        await stopLocalAudio(localCapture, localPlayback);
         return;
       }
 
-      const config = this.buildConnectConfig(settings);
-
-      const session = await this.connectSessionFn({
-        apiKey,
-        model: this.activeModel,
-        config,
-        callbacks: {
-          onopen: () => {
-            if (this.connectionId !== myConnectionId) {
-              return;
-            }
-            this.setStatus('connected');
-            this.recordActivity();
-          },
-          onmessage: (message: LiveServerMessage) => {
-            if (this.connectionId !== myConnectionId) {
-              return;
-            }
-            this.handleServerMessage(message, myConnectionId);
-          },
-          onerror: (event: ErrorEvent) => {
-            if (this.connectionId !== myConnectionId) {
-              return;
-            }
-            const detail =
-              event?.message ||
-              (event?.error instanceof Error ? event.error.message : '') ||
-              'Verbindungsfehler zur Gemini Live API.';
-            this.callbacks.onError?.(detail);
-            this.setStatus('error');
-          },
-          onclose: (event: CloseEvent) => {
-            if (this.connectionId !== myConnectionId) {
-              return;
-            }
-            const wasActive = this.status === 'connected' || this.status === 'connecting';
-            const isNormalClose = event.code === 1000 || event.code === 1001;
-            this.session = null;
-            this.setupReady = false;
-            void this.cleanupResources();
-
-            if (wasActive && !isNormalClose) {
-              this.callbacks.onError?.(formatCloseReason(event));
-              this.setStatus('error');
-            } else {
-              this.setStatus('disconnected');
-            }
-          },
-        },
-      });
-
+      await localCapture.start(this.micMuted);
       if (this.connectionId !== myConnectionId) {
-        try {
-          session.close();
-        } catch {
-          // Ignore stale session close error
-        }
-        await this.cleanupResources();
+        await stopLocalAudio(localCapture, localPlayback);
         return;
       }
 
-      this.session = session;
-      if (this.status === 'connecting') {
-        this.setStatus('connected');
-        this.recordActivity();
+      const activeSettings = this.lastSettings;
+      if (!activeSettings) {
+        await stopLocalAudio(localCapture, localPlayback);
+        return;
+      }
+
+      const opened = await this.openSocket(myConnectionId, activeSettings, false);
+      if (!opened && this.connectionId !== myConnectionId) {
+        await stopLocalAudio(localCapture, localPlayback);
+        return;
       }
     } catch (err) {
       if (this.connectionId !== myConnectionId) {
+        // H2: stale failure must clean up only its own local resources
+        await stopLocalAudio(localCapture, localPlayback);
         return;
       }
       await this.cleanupResources();
@@ -389,19 +495,47 @@ export class GeminiLiveClient {
 
   /**
    * Sends a silent (or prompting) board context briefing to the active Gemini Live session.
+   * Always caches `latestBriefing` and queues during connecting/reconnecting/mic-pause suspend (M1 & H3).
+   * If `promptTutor` is true while the tutor is currently speaking, sends context silently first and
+   * defers the `turnComplete: true` prompt until the tutor finishes its turn (H5).
    */
   sendBoardUpdate(briefing: PositionBriefing, options?: { promptTutor?: boolean }): void {
     const promptTutor = Boolean(options?.promptTutor);
+    this.latestBriefing = briefing;
+
+    if (this.status === 'disconnected' || this.status === 'error') {
+      return;
+    }
+
+    if (this.suspendedForMicPause) {
+      this.pendingBoardUpdate = { briefing, promptTutor };
+      this.recordActivity();
+      if (promptTutor) {
+        // User made a move expecting a tutor reaction during long pause -> resume via Session Resumption
+        this.suspendedForMicPause = false;
+        void this.reconnectSession(this.connectionId, {
+          immediate: true,
+          resetAttempts: true,
+        });
+      }
+      return;
+    }
 
     if (!this.session || !this.setupReady) {
-      if (this.status === 'connecting' || this.status === 'connected') {
-        this.pendingBoardUpdate = { briefing, promptTutor };
-      }
+      this.pendingBoardUpdate = { briefing, promptTutor };
       return;
     }
 
     const body = briefing.summaryText?.trim() || formatFallbackBriefing(briefing);
     const text = body.startsWith('[BRETT-UPDATE') ? body : `[BRETT-UPDATE]\n${body}`;
+
+    const tutorBusy = this.tutorTurnActive || Boolean(this.audioPlayback?.isSpeaking());
+    const shouldDeferPrompt = promptTutor && tutorBusy;
+
+    if (!promptTutor) {
+      // Non-prompting update (e.g. navigation or reset) supersedes any earlier deferred prompt
+      this.deferredPromptAfterTurn = false;
+    }
 
     try {
       this.session.sendClientContent({
@@ -411,8 +545,11 @@ export class GeminiLiveClient {
             parts: [{ text }],
           },
         ],
-        turnComplete: promptTutor,
+        turnComplete: promptTutor && !shouldDeferPrompt,
       });
+      if (shouldDeferPrompt) {
+        this.deferredPromptAfterTurn = true;
+      }
       this.recordActivity();
     } catch (err) {
       this.callbacks.onError?.(
@@ -422,40 +559,52 @@ export class GeminiLiveClient {
   }
 
   /**
-   * Informs a live session silently when the user toggles Einsteiger / Fortgeschritten mid-session.
+   * Informs a live session when the user switches Einsteiger / Fortgeschritten mid-session.
+   * Uses `@google/genai` `sendContextUpdate({ systemInstruction })` when available, with a
+   * `sendClientContent` fallback. Preserves changes made during connecting/reconnecting (M1).
    */
   sendSkillLevelUpdate(skillLevel: SkillLevel): void {
-    if (!this.session || !this.setupReady) {
+    if (this.lastSettings) {
+      this.lastSettings = { ...this.lastSettings, skillLevel };
+    }
+
+    if (this.status === 'disconnected' || this.status === 'error') {
       return;
     }
-    const text =
-      skillLevel === 'advanced'
-        ? '[NIVEAU-WECHSEL] Der Lernende hat auf „Fortgeschritten“ gewechselt. Erkläre ab jetzt konkreter mit Plänen, Varianten und Praxis-Statistiken (weiterhin kurz, 2–4 Sätze, immer visuell am Brett).'
-        : '[NIVEAU-WECHSEL] Der Lernende hat auf „Einsteiger“ gewechselt. Erkläre ab jetzt besonders einfach, alltagssprachlich, ohne Stockfish-Zahlen und mit sehr deutlichem Markieren am Brett.';
 
-    try {
-      this.session.sendClientContent({
-        turns: [{ role: 'user', parts: [{ text }] }],
-        turnComplete: false,
-      });
-      this.recordActivity();
-    } catch {
-      // Non-fatal
+    if (!this.session || !this.setupReady || this.suspendedForMicPause) {
+      this.pendingSkillLevelUpdate = skillLevel;
+      return;
     }
+
+    this.applySkillLevelToActiveSession(skillLevel);
   }
 
   setMicMuted(muted: boolean): void {
     this.micMuted = muted;
     this.audioCapture?.setMuted(muted);
+
     if (muted) {
       this.setUserSpeaking(false);
       this.callbacks.onMicLevel?.(0);
-      if (this.session && this.status === 'connected') {
+      if (this.session && this.status === 'connected' && !this.suspendedForMicPause) {
         try {
           this.session.sendRealtimeInput({ audioStreamEnd: true });
         } catch {
           // Ignore if socket already closing
         }
+        this.scheduleMicPauseSuspend();
+      }
+    } else {
+      this.clearMicPauseSuspendTimer();
+      if (this.suspendedForMicPause && this.status === 'connected') {
+        // H3: seamlessly restore the suspended session via Session Resumption
+        this.suspendedForMicPause = false;
+        this.recordActivity();
+        void this.reconnectSession(this.connectionId, {
+          immediate: true,
+          resetAttempts: true,
+        });
       }
     }
   }
@@ -477,16 +626,30 @@ export class GeminiLiveClient {
    */
   setInactivityMinutes(minutes: number): void {
     this.inactivityMinutes = Number.isFinite(minutes) ? Math.max(0, minutes) : 0;
-    if (this.status === 'connected') {
+    if (this.lastSettings) {
+      this.lastSettings = { ...this.lastSettings, inactivityMinutes: this.inactivityMinutes };
+    }
+    if (this.status === 'connected' || this.status === 'reconnecting') {
       this.resetInactivityTimer();
     }
   }
 
   async disconnect(): Promise<void> {
     this.connectionId++;
+    this.activeSocketId++;
     this.setupReady = false;
+    this.tutorTurnActive = false;
+    this.deferredPromptAfterTurn = false;
+    this.isReconnecting = false;
+    this.reconnectAttempts = 0;
+    this.suspendedForMicPause = false;
+    this.resumptionHandle = null;
     this.pendingBoardUpdate = null;
+    this.pendingSkillLevelUpdate = null;
     this.cancelledToolCallIds.clear();
+
+    this.clearReconnectTimer();
+    this.clearMicPauseSuspendTimer();
 
     const activeSession = this.session;
     this.session = null;
@@ -500,6 +663,213 @@ export class GeminiLiveClient {
 
     await this.cleanupResources();
     this.setStatus('disconnected');
+  }
+
+  private async openSocket(
+    myConnectionId: number,
+    settings: LiveSettings,
+    isReconnect: boolean,
+  ): Promise<boolean> {
+    const mySocketId = ++this.activeSocketId;
+    this.setupReady = false;
+    this.setupSkillLevel = settings.skillLevel;
+
+    const config = this.buildConnectConfig(settings);
+
+    const session = await this.connectSessionFn({
+      apiKey: settings.apiKey,
+      model: this.activeModel,
+      config,
+      callbacks: {
+        onopen: () => {
+          if (this.connectionId !== myConnectionId || this.activeSocketId !== mySocketId) {
+            return;
+          }
+          if (!isReconnect) {
+            this.setStatus('connected');
+            this.recordActivity();
+          }
+        },
+        onmessage: (message: LiveServerMessage) => {
+          if (this.connectionId !== myConnectionId || this.activeSocketId !== mySocketId) {
+            return;
+          }
+          this.handleServerMessage(message, myConnectionId, mySocketId);
+        },
+        onerror: (event: ErrorEvent) => {
+          if (this.connectionId !== myConnectionId || this.activeSocketId !== mySocketId) {
+            return;
+          }
+          if (this.isReconnecting) {
+            return;
+          }
+          const detail =
+            event?.message ||
+            (event?.error instanceof Error ? event.error.message : '') ||
+            'Verbindungsfehler zur Gemini Live API.';
+          this.callbacks.onError?.(detail);
+        },
+        onclose: (event: CloseEvent) => {
+          if (this.connectionId !== myConnectionId || this.activeSocketId !== mySocketId) {
+            return;
+          }
+          this.handleSocketClose(event, myConnectionId);
+        },
+      },
+    });
+
+    if (this.connectionId !== myConnectionId || this.activeSocketId !== mySocketId) {
+      try {
+        session.close();
+      } catch {
+        // Ignore stale session close error
+      }
+      return false;
+    }
+
+    this.session = session;
+    if (this.status === 'connecting') {
+      this.setStatus('connected');
+      this.recordActivity();
+    }
+    return true;
+  }
+
+  private handleSocketClose(event: CloseEvent, myConnectionId: number): void {
+    const wasActive =
+      this.status === 'connected' ||
+      this.status === 'connecting' ||
+      this.status === 'reconnecting';
+    const isNormalClose = event.code === 1000 || event.code === 1001;
+
+    this.session = null;
+    this.setupReady = false;
+    this.tutorTurnActive = false;
+    this.deferredPromptAfterTurn = false;
+    this.clearMicPauseSuspendTimer();
+
+    if (!wasActive || this.suspendedForMicPause) {
+      return;
+    }
+
+    if (isNormalClose && !this.isReconnecting) {
+      void this.cleanupResources();
+      this.setStatus('disconnected');
+      return;
+    }
+
+    if (!isFatalCloseEvent(event) && this.reconnectAttempts < this.maxReconnectAttempts) {
+      // H4: attempt transparent reconnect with Session Resumption while keeping mic/playback alive
+      void this.reconnectSession(myConnectionId, {
+        immediate: false,
+        fallbackError: formatCloseReason(event),
+      });
+      return;
+    }
+
+    // Fatal close (invalid API key, bad model, quota exhausted) or retries exhausted
+    this.isReconnecting = false;
+    this.clearReconnectTimer();
+    void this.cleanupResources();
+    this.callbacks.onError?.(formatCloseReason(event));
+    this.setStatus('error');
+  }
+
+  private async reconnectSession(
+    myConnectionId: number,
+    options: { immediate: boolean; resetAttempts?: boolean; fallbackError?: string },
+  ): Promise<void> {
+    if (this.connectionId !== myConnectionId || !this.lastSettings) {
+      return;
+    }
+    if (this.isReconnecting && !options.immediate) {
+      return;
+    }
+
+    this.clearReconnectTimer();
+    this.clearMicPauseSuspendTimer();
+
+    if (options.resetAttempts) {
+      this.reconnectAttempts = 0;
+    } else {
+      this.reconnectAttempts++;
+    }
+
+    if (this.reconnectAttempts > this.maxReconnectAttempts) {
+      this.isReconnecting = false;
+      await this.cleanupResources();
+      this.callbacks.onError?.(
+        options.fallbackError ||
+          'Verbindung zur Gemini Live API konnte nach mehreren Versuchen nicht wiederhergestellt werden.',
+      );
+      this.setStatus('error');
+      return;
+    }
+
+    this.isReconnecting = true;
+    this.setupReady = false;
+    this.tutorTurnActive = false;
+    this.deferredPromptAfterTurn = false;
+    this.setStatus('reconnecting');
+
+    // Close any previous socket quietly without triggering handleSocketClose
+    this.activeSocketId++;
+    const prevSession = this.session;
+    this.session = null;
+    if (prevSession) {
+      try {
+        prevSession.close();
+      } catch {
+        // Ignore close error on superseded socket
+      }
+    }
+
+    const delayMs = options.immediate
+      ? 0
+      : this.reconnectBaseDelayMs * Math.pow(2, Math.max(0, this.reconnectAttempts - 1));
+
+    const runAttempt = async () => {
+      if (this.connectionId !== myConnectionId || !this.lastSettings) {
+        return;
+      }
+      try {
+        const opened = await this.openSocket(myConnectionId, this.lastSettings, true);
+        if (!opened || this.connectionId !== myConnectionId) {
+          return;
+        }
+        // Clear any transient error notice on successful reconnect
+        this.callbacks.onError?.(null);
+      } catch (err) {
+        if (this.connectionId !== myConnectionId) {
+          return;
+        }
+        const msg =
+          err instanceof Error
+            ? err.message
+            : options.fallbackError || 'Wiederverbindung fehlgeschlagen.';
+        if (this.reconnectAttempts < this.maxReconnectAttempts) {
+          this.isReconnecting = false;
+          void this.reconnectSession(myConnectionId, {
+            immediate: false,
+            fallbackError: msg,
+          });
+        } else {
+          this.isReconnecting = false;
+          await this.cleanupResources();
+          this.callbacks.onError?.(msg);
+          this.setStatus('error');
+        }
+      }
+    };
+
+    if (delayMs === 0) {
+      await runAttempt();
+    } else {
+      this.reconnectTimer = setTimeout(() => {
+        this.reconnectTimer = null;
+        void runAttempt();
+      }, delayMs);
+    }
   }
 
   private buildConnectConfig(settings: LiveSettings): LiveConnectConfig {
@@ -520,6 +890,7 @@ export class GeminiLiveClient {
       contextWindowCompression: {
         slidingWindow: {},
       },
+      sessionResumption: this.resumptionHandle ? { handle: this.resumptionHandle } : {},
     };
 
     if (supportsThinkingLevel(model)) {
@@ -559,9 +930,38 @@ export class GeminiLiveClient {
     return true;
   }
 
+  private applySkillLevelToActiveSession(skillLevel: SkillLevel): void {
+    if (!this.session) {
+      return;
+    }
+    this.setupSkillLevel = skillLevel;
+    try {
+      if (typeof this.session.sendContextUpdate === 'function') {
+        this.session.sendContextUpdate({
+          systemInstruction: {
+            parts: [{ text: buildSystemPrompt(skillLevel) }],
+          },
+        });
+      } else {
+        const text =
+          skillLevel === 'advanced'
+            ? '[NIVEAU-WECHSEL] Der Lernende hat auf „Fortgeschritten“ gewechselt. Erkläre ab jetzt konkreter mit Plänen, Varianten und Praxis-Statistiken (weiterhin kurz, 2–4 Sätze, immer visuell am Brett).'
+            : '[NIVEAU-WECHSEL] Der Lernende hat auf „Einsteiger“ gewechselt. Erkläre ab jetzt besonders einfach, alltagssprachlich, ohne Stockfish-Zahlen und mit sehr deutlichem Markieren am Brett.';
+        this.session.sendClientContent({
+          turns: [{ role: 'user', parts: [{ text }] }],
+          turnComplete: false,
+        });
+      }
+      this.recordActivity();
+    } catch {
+      // Non-fatal
+    }
+  }
+
   private handleMicChunk(base64: string, rms: number): void {
     if (rms >= SPEECH_RMS_THRESHOLD) {
       this.setUserSpeaking(true);
+      this.deferredPromptAfterTurn = false;
       this.recordActivity();
       if (this.userSpeakingTimer) {
         clearTimeout(this.userSpeakingTimer);
@@ -572,7 +972,7 @@ export class GeminiLiveClient {
       }, USER_SPEAKING_HOLD_MS);
     }
 
-    if (!this.session || this.status !== 'connected') {
+    if (!this.session || this.status !== 'connected' || this.suspendedForMicPause) {
       return;
     }
 
@@ -588,14 +988,50 @@ export class GeminiLiveClient {
     }
   }
 
-  private handleServerMessage(message: LiveServerMessage, myConnectionId: number): void {
+  private handleServerMessage(
+    message: LiveServerMessage,
+    myConnectionId: number,
+    mySocketId: number,
+  ): void {
+    if (message.sessionResumptionUpdate) {
+      const update = message.sessionResumptionUpdate;
+      if (update.resumable && update.newHandle) {
+        this.resumptionHandle = update.newHandle;
+      }
+    }
+
     if (message.setupComplete) {
+      const wasReconnecting = this.isReconnecting;
       this.setupReady = true;
+      this.isReconnecting = false;
+      this.reconnectAttempts = 0;
+      this.setStatus('connected');
       this.recordActivity();
+
+      // M1: flush any skill-level change that happened while connecting/reconnecting
+      if (
+        this.pendingSkillLevelUpdate &&
+        this.pendingSkillLevelUpdate !== this.setupSkillLevel
+      ) {
+        const nextLevel = this.pendingSkillLevelUpdate;
+        this.pendingSkillLevelUpdate = null;
+        this.applySkillLevelToActiveSession(nextLevel);
+      } else {
+        this.pendingSkillLevelUpdate = null;
+      }
+
+      // M1 & H4: flush pending board update, or re-sync latest position after reconnect
       if (this.pendingBoardUpdate) {
         const queued = this.pendingBoardUpdate;
         this.pendingBoardUpdate = null;
         this.sendBoardUpdate(queued.briefing, { promptTutor: queued.promptTutor });
+      } else if (wasReconnecting && this.latestBriefing) {
+        this.sendBoardUpdate(this.latestBriefing, { promptTutor: false });
+      }
+
+      // If mic is still muted after connecting/reconnecting, arm the 90s pause-suspend timer
+      if (this.micMuted) {
+        this.scheduleMicPauseSuspend();
       }
     }
 
@@ -607,6 +1043,8 @@ export class GeminiLiveClient {
 
     const serverContent = message.serverContent;
     if (serverContent?.interrupted) {
+      this.tutorTurnActive = false;
+      this.deferredPromptAfterTurn = false;
       this.audioPlayback?.flush();
       this.callbacks.onInterrupted?.();
       this.recordActivity();
@@ -619,6 +1057,7 @@ export class GeminiLiveClient {
       if (part.inlineData?.data) {
         const mime = part.inlineData.mimeType?.toLowerCase() ?? 'audio/pcm';
         if (mime.startsWith('audio/')) {
+          this.tutorTurnActive = true;
           this.audioPlayback?.enqueueBase64Pcm(part.inlineData.data);
           this.recordActivity();
         }
@@ -626,6 +1065,11 @@ export class GeminiLiveClient {
       if (part.functionCall) {
         inlineFunctionCalls.push(part.functionCall);
       }
+    }
+
+    if (serverContent?.turnComplete) {
+      this.tutorTurnActive = false;
+      this.maybeFlushDeferredPrompt();
     }
 
     // Collect function calls from top-level `toolCall` and (if present) inline `modelTurn.parts`
@@ -642,18 +1086,44 @@ export class GeminiLiveClient {
     if (allCalls.length > 0) {
       this.recordActivity();
       for (const call of allCalls) {
-        void this.dispatchToolCall(call, myConnectionId);
+        void this.dispatchToolCall(call, myConnectionId, mySocketId);
       }
     }
 
     if (message.goAway) {
-      this.callbacks.onError?.(
-        'Der Gemini-Server beendet diese Sitzung in Kürze. Bitte starte das Gespräch bei Bedarf neu.',
-      );
+      // H4: proactively reconnect using Session Resumption before server drops the ~10 min WS
+      void this.reconnectSession(myConnectionId, {
+        immediate: true,
+        fallbackError:
+          'Die Gemini-Sitzung wurde serverseitig beendet und konnte nicht automatisch fortgesetzt werden.',
+      });
     }
   }
 
-  private async dispatchToolCall(call: FunctionCall, myConnectionId: number): Promise<void> {
+  private maybeFlushDeferredPrompt(): void {
+    if (!this.deferredPromptAfterTurn) {
+      return;
+    }
+    if (this.tutorTurnActive || this.audioPlayback?.isSpeaking() || this.userSpeaking) {
+      return;
+    }
+    if (!this.session || !this.setupReady || this.suspendedForMicPause) {
+      return;
+    }
+    this.deferredPromptAfterTurn = false;
+    try {
+      this.session.sendClientContent({ turnComplete: true });
+      this.recordActivity();
+    } catch {
+      // Socket may be closing
+    }
+  }
+
+  private async dispatchToolCall(
+    call: FunctionCall,
+    myConnectionId: number,
+    mySocketId: number,
+  ): Promise<void> {
     const callName = call.name ?? '';
     const callId = call.id;
     const args = (call.args && typeof call.args === 'object' ? call.args : {}) as Record<
@@ -683,7 +1153,7 @@ export class GeminiLiveClient {
       }
     }
 
-    if (this.connectionId !== myConnectionId) {
+    if (this.connectionId !== myConnectionId || this.activeSocketId !== mySocketId) {
       return;
     }
 
@@ -710,8 +1180,16 @@ export class GeminiLiveClient {
       responsePayload.fen = result.playedMove.fen;
     }
     if (result.demonstration) {
+      const stepDelay = result.demonstration.stepDelayMs ?? 900;
+      const estimatedDurationMs =
+        typeof result.durationMs === 'number'
+          ? result.durationMs
+          : (result.demonstration.moves.length + 1) * stepDelay;
       responsePayload.demonstratedMovesDe = result.demonstration.movesDe;
       responsePayload.returnToCurrent = result.demonstration.returnToCurrent;
+      responsePayload.durationMs = estimatedDurationMs;
+    } else if (typeof result.durationMs === 'number') {
+      responsePayload.durationMs = result.durationMs;
     }
 
     const fnResponse: FunctionResponse = {
@@ -735,6 +1213,60 @@ export class GeminiLiveClient {
     }
   }
 
+  private scheduleMicPauseSuspend(): void {
+    this.clearMicPauseSuspendTimer();
+    if (
+      this.micPauseSuspendMs <= 0 ||
+      !this.micMuted ||
+      this.status !== 'connected' ||
+      this.suspendedForMicPause
+    ) {
+      return;
+    }
+
+    const myConnectionId = this.connectionId;
+    this.micPauseSuspendTimer = setTimeout(() => {
+      this.micPauseSuspendTimer = null;
+      if (
+        this.connectionId !== myConnectionId ||
+        !this.micMuted ||
+        this.status !== 'connected' ||
+        this.suspendedForMicPause
+      ) {
+        return;
+      }
+      // H3 Variant A: cleanly suspend the WebSocket before Gemini's 120s inactivity cutoff
+      // while keeping the resumption handle, audio objects, and user inactivity timer alive.
+      this.suspendedForMicPause = true;
+      this.setupReady = false;
+      this.tutorTurnActive = false;
+      this.activeSocketId++;
+      const activeSession = this.session;
+      this.session = null;
+      if (activeSession) {
+        try {
+          activeSession.close();
+        } catch {
+          // Ignore close error on pause suspend
+        }
+      }
+    }, this.micPauseSuspendMs);
+  }
+
+  private clearMicPauseSuspendTimer(): void {
+    if (this.micPauseSuspendTimer) {
+      clearTimeout(this.micPauseSuspendTimer);
+      this.micPauseSuspendTimer = null;
+    }
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
   private recordActivity(): void {
     const ts = this.nowFn();
     this.callbacks.onActivity?.(ts);
@@ -746,7 +1278,10 @@ export class GeminiLiveClient {
       clearTimeout(this.inactivityTimer);
       this.inactivityTimer = null;
     }
-    if (this.inactivityMinutes <= 0 || this.status !== 'connected') {
+    if (
+      this.inactivityMinutes <= 0 ||
+      (this.status !== 'connected' && this.status !== 'reconnecting')
+    ) {
       return;
     }
 
@@ -759,14 +1294,19 @@ export class GeminiLiveClient {
   }
 
   private async handleInactivityTimeout(minutes: number): Promise<void> {
-    if (this.status !== 'connected') {
+    if (this.status !== 'connected' && this.status !== 'reconnecting') {
       return;
     }
     await this.disconnect();
-    this.callbacks.onError?.(
-      `Gespräch nach ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} Inaktivität automatisch getrennt.`,
-    );
-    this.callbacks.onInactivityDisconnect?.(minutes);
+    // N7: single-source the inactivity notice — delegate to onInactivityDisconnect when provided,
+    // and fall back to onError only when no dedicated inactivity handler is attached.
+    if (this.callbacks.onInactivityDisconnect) {
+      this.callbacks.onInactivityDisconnect(minutes);
+    } else {
+      this.callbacks.onError?.(
+        `Gespräch nach ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} Inaktivität automatisch getrennt.`,
+      );
+    }
   }
 
   private async cleanupResources(): Promise<void> {
@@ -778,6 +1318,8 @@ export class GeminiLiveClient {
       clearTimeout(this.userSpeakingTimer);
       this.userSpeakingTimer = null;
     }
+    this.clearMicPauseSuspendTimer();
+    this.clearReconnectTimer();
 
     this.setUserSpeaking(false);
     this.callbacks.onTutorSpeakingChange?.(false);
@@ -785,15 +1327,11 @@ export class GeminiLiveClient {
 
     const capture = this.audioCapture;
     this.audioCapture = null;
-    if (capture) {
-      await capture.stop();
-    }
 
     const playback = this.audioPlayback;
     this.audioPlayback = null;
-    if (playback) {
-      await playback.close();
-    }
+
+    await stopLocalAudio(capture, playback);
   }
 
   private setStatus(next: LiveConnectionStatus): void {

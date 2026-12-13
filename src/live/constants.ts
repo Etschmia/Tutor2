@@ -28,9 +28,9 @@ export const GEMINI_LIVE_MODEL_PRESETS: readonly GeminiLiveModelPreset[] = [
   {
     id: 'gemini-3.1-flash-live-preview',
     label: 'Gemini 3.1 Flash Live (Preview)',
-    description: 'Schnelles Live-Dialogmodell der Generation 3.1',
+    description: 'Schnelles Live-Dialogmodell der Generation 3.1 (synchrones Tool-Calling)',
     supportsThinkingLevel: true,
-    supportsNonBlocking: true,
+    supportsNonBlocking: false,
   },
 ] as const;
 
@@ -50,6 +50,15 @@ export const AUDIO_INPUT_SAMPLE_RATE = 16000;
 export const AUDIO_OUTPUT_SAMPLE_RATE = 24000;
 export const AUDIO_INPUT_MIME_TYPE = 'audio/pcm;rate=16000';
 export const DEFAULT_INACTIVITY_MINUTES = 10;
+
+/**
+ * Duration (ms) after which a paused microphone cleanly suspends the WebSocket
+ * (before Gemini Live's 120s server inactivity cutoff) and resumes via Session Resumption on unpause.
+ */
+export const MIC_PAUSE_SUSPEND_MS = 90_000;
+
+/** Maximum automatic reconnect attempts on GoAway / unexpected disconnect */
+export const MAX_RECONNECT_ATTEMPTS = 3;
 
 /** RMS threshold (0..1) above which microphone input counts as user speech */
 export const SPEECH_RMS_THRESHOLD = 0.025;
@@ -76,6 +85,9 @@ export function supportsThinkingLevel(model: string): boolean {
 
 /**
  * Returns true if the selected Live model supports `Behavior.NON_BLOCKING` function declarations.
+ * Only models explicitly documented to support asynchronous tools return `true`
+ * (e.g. `gemini-4-live`, `gemini-3.8-live`, `gemini-2.5-flash-native-audio-*`);
+ * `gemini-3.1-flash-live-preview` does NOT support `NON_BLOCKING`.
  */
 export function supportsNonBlockingTools(model: string): boolean {
   const normalized = model.trim().toLowerCase();
@@ -83,5 +95,9 @@ export function supportsNonBlockingTools(model: string): boolean {
   if (preset) {
     return preset.supportsNonBlocking;
   }
-  return normalized.includes('live') || normalized.includes('native-audio');
+  return (
+    normalized.startsWith('gemini-4-live') ||
+    normalized.startsWith('gemini-3.8-live') ||
+    normalized.startsWith('gemini-2.5-flash-native-audio')
+  );
 }

@@ -29,7 +29,7 @@ export function createBoardToolDeclarations(options?: {
     {
       name: 'highlight_squares',
       description:
-        'Markiert ein oder mehrere Felder auf dem Schachbrett farbig. Nutze dies IMMER gleichzeitig, wenn du über bestimmte Felder, Schwächen, Ziele oder Figuren sprichst. Farben: "green" = Ziel/starkes Feld, "red" = Gefahr/Drohung/Schwäche, "yellow" = Fokus/Thema.',
+        'Markiert ein oder mehrere Felder auf dem Schachbrett farbig und ersetzt dabei bisherige Feld-Markierungen (Pfeile bleiben erhalten). Nutze dies IMMER gleichzeitig, wenn du über bestimmte Felder, Schwächen, Ziele oder Figuren sprichst. Farben: "green" = Ziel/starkes Feld, "red" = Gefahr/Drohung/Schwäche, "yellow" = Fokus/Thema.',
       parameters: {
         type: Type.OBJECT,
         properties: {
@@ -52,7 +52,7 @@ export function createBoardToolDeclarations(options?: {
     {
       name: 'draw_arrows',
       description:
-        'Zeichnet farbige Pfeile auf dem Schachbrett, um Pläne, Drohungen, Angriffe oder Zugalternativen sofort sichtbar zu machen. Nutze dies IMMER beim Erklären von Zügen oder Ideen.',
+        'Zeichnet farbige Pfeile auf dem Schachbrett und ersetzt dabei bisherige Pfeile (Feld-Markierungen bleiben erhalten), um Pläne, Drohungen, Angriffe oder Zugalternativen sofort sichtbar zu machen. Nutze dies IMMER beim Erklären von Zügen oder Ideen.',
       parameters: {
         type: Type.OBJECT,
         properties: {
@@ -87,7 +87,7 @@ export function createBoardToolDeclarations(options?: {
     {
       name: 'demonstrate_line',
       description:
-        'Führt eine kurze Variante (2 bis 6 Halbzüge) animiert als Vorschau auf dem Brett vor und kehrt danach sanft zur echten Stellung zurück. Ideal für "Wenn Schwarz jetzt nimmt, passiert das hier..." oder zum Vorführen von Eröffnungsfallen.',
+        'Führt eine kurze Variante (2 bis 6 Halbzüge) animiert als Vorschau auf dem Brett vor und kehrt danach sanft zur echten Stellung zurück. Ideal für "Wenn Schwarz jetzt nimmt, passiert das hier..." oder zum Vorführen von Eröffnungsfallen. Die Antwort enthält die geschätzte Animationsdauer (`durationMs`) – rufe währenddessen kein `play_move` auf, da ein echter Zug die Vorschau abbricht.',
       parameters: {
         type: Type.OBJECT,
         properties: {

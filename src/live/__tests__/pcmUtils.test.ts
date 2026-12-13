@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   base64ToInt16,
-  computeRms,
   float32ToInt16Pcm,
   int16PcmToFloat32,
   int16ToBase64,
@@ -43,12 +42,5 @@ describe('pcmUtils', () => {
     const threeBytes = btoa(String.fromCharCode(0x01, 0x02, 0xff));
     const decoded = base64ToInt16(threeBytes);
     expect(Array.from(decoded)).toEqual([0x0201]);
-  });
-
-  it('computes normalized RMS amplitude for Float32 and Int16 buffers', () => {
-    expect(computeRms(new Float32Array([]))).toBe(0);
-    expect(computeRms(new Float32Array([0, 0, 0, 0]))).toBe(0);
-    expect(computeRms(new Float32Array([0.5, -0.5, 0.5, -0.5]))).toBeCloseTo(0.5, 5);
-    expect(computeRms(new Int16Array([16384, -16384, 16384, -16384]))).toBeCloseTo(0.5, 3);
   });
 });

@@ -34,9 +34,10 @@ interface WorkletAudioMessage {
 }
 
 function defaultWorkletUrl(): string {
-  const base = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
-    ? import.meta.env.BASE_URL
-    : '/';
+  const base =
+    typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+      ? import.meta.env.BASE_URL
+      : '/';
   return `${base.replace(/\/+$/, '')}/audio-processor.js`;
 }
 
@@ -55,10 +56,34 @@ function createBrowserAudioContext(options?: AudioContextOptions): AudioContext 
   }
 }
 
+async function teardownLocalResources(
+  stream: MediaStream | null,
+  audioContext: AudioContext | null,
+): Promise<void> {
+  if (stream) {
+    for (const track of stream.getTracks()) {
+      try {
+        track.stop();
+      } catch {
+        // Ignore track stop errors
+      }
+    }
+  }
+  if (audioContext && audioContext.state !== 'closed') {
+    try {
+      await audioContext.close();
+    } catch {
+      // Ignore close errors
+    }
+  }
+}
+
 /**
  * Captures microphone audio via AudioWorklet at 16 kHz 16-bit mono PCM.
  * Uses browser AEC/NS/AGC (`echoCancellation: true`, `noiseSuppression: true`,
  * `autoGainControl: true`) for smooth MacBook speaker barge-in without headphones.
+ * Uses a generation counter so calling `stop()` during async startup (`getUserMedia`,
+ * `resume`, `addModule`) immediately tears down late-arriving streams without leaking tracks.
  */
 export class AudioCapture {
   private readonly callbacks: AudioCaptureCallbacks;
@@ -78,6 +103,7 @@ export class AudioCapture {
   private workletNode: AudioWorkletNode | null = null;
   private silentGainNode: GainNode | null = null;
 
+  private generation = 0;
   private muted = false;
   private running = false;
 
@@ -104,12 +130,16 @@ export class AudioCapture {
       );
     }
 
+    const myGen = ++this.generation;
     this.muted = initialMuted;
+
+    let stream: MediaStream | null = null;
+    let audioContext: AudioContext | null = null;
 
     try {
       // Request native mic stream with full browser AEC/NS/AGC enabled for MacBook speaker barge-in.
       // Intentionally omit `sampleRate` here so macOS hardware AEC stays active; the worklet resamples to 16 kHz.
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
           echoCancellation: true,
@@ -118,17 +148,24 @@ export class AudioCapture {
         },
         video: false,
       });
-      this.mediaStream = stream;
+
+      if (this.generation !== myGen) {
+        await teardownLocalResources(stream, null);
+        return;
+      }
 
       for (const track of stream.getAudioTracks()) {
         track.enabled = !this.muted;
       }
 
-      const audioContext = this.createAudioContextFn({ sampleRate: this.targetSampleRate });
-      this.audioContext = audioContext;
+      audioContext = this.createAudioContextFn({ sampleRate: this.targetSampleRate });
 
       if (audioContext.state === 'suspended') {
         await audioContext.resume();
+        if (this.generation !== myGen) {
+          await teardownLocalResources(stream, audioContext);
+          return;
+        }
       }
 
       if (!audioContext.audioWorklet) {
@@ -136,6 +173,11 @@ export class AudioCapture {
       }
 
       await audioContext.audioWorklet.addModule(this.workletUrl);
+
+      if (this.generation !== myGen) {
+        await teardownLocalResources(stream, audioContext);
+        return;
+      }
 
       const sourceNode = audioContext.createMediaStreamSource(stream);
       const workletNode = this.createWorkletNodeFn(audioContext, 'pcm-audio-processor', {
@@ -157,6 +199,9 @@ export class AudioCapture {
       silentGain.connect(audioContext.destination);
 
       workletNode.port.onmessage = (event: MessageEvent<WorkletAudioMessage>) => {
+        if (this.generation !== myGen) {
+          return;
+        }
         const msg = event.data;
         if (!msg || msg.type !== 'audio' || !(msg.pcm instanceof Int16Array)) {
           return;
@@ -178,11 +223,18 @@ export class AudioCapture {
         workletNode.port.postMessage({ type: 'setMuted', muted: true });
       }
 
+      this.mediaStream = stream;
+      this.audioContext = audioContext;
       this.sourceNode = sourceNode;
       this.workletNode = workletNode;
       this.silentGainNode = silentGain;
       this.running = true;
     } catch (err) {
+      await teardownLocalResources(stream, audioContext);
+      if (this.generation !== myGen) {
+        // Cancelled by stop() while startup was in flight; do not touch newer generation or report error
+        return;
+      }
       await this.stop();
       throw this.formatCaptureError(err);
     }
@@ -212,6 +264,7 @@ export class AudioCapture {
   }
 
   async stop(): Promise<void> {
+    this.generation++;
     this.running = false;
 
     if (this.workletNode) {
@@ -242,28 +295,13 @@ export class AudioCapture {
       this.silentGainNode = null;
     }
 
-    if (this.mediaStream) {
-      for (const track of this.mediaStream.getTracks()) {
-        try {
-          track.stop();
-        } catch {
-          // Ignore track stop errors
-        }
-      }
-      this.mediaStream = null;
-    }
+    const stream = this.mediaStream;
+    this.mediaStream = null;
 
-    if (this.audioContext) {
-      const ctx = this.audioContext;
-      this.audioContext = null;
-      if (ctx.state !== 'closed') {
-        try {
-          await ctx.close();
-        } catch {
-          // Ignore close errors
-        }
-      }
-    }
+    const ctx = this.audioContext;
+    this.audioContext = null;
+
+    await teardownLocalResources(stream, ctx);
 
     this.callbacks.onLevel?.(0);
   }

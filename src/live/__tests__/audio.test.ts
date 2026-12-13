@@ -147,6 +147,85 @@ describe('AudioCapture', () => {
     expect(context.close).toHaveBeenCalledTimes(1);
     expect(capture.isRunning()).toBe(false);
   });
+
+  it('H1: immediately stops late-resolving getUserMedia tracks if stop() was called while awaiting permission', async () => {
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = {
+      getAudioTracks: () => [track],
+      getTracks: () => [track],
+    } as unknown as MediaStream;
+
+    let resolveGetUserMedia!: (value: MediaStream) => void;
+    const getUserMedia = vi.fn(
+      () =>
+        new Promise<MediaStream>((resolve) => {
+          resolveGetUserMedia = resolve;
+        }),
+    );
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia },
+      configurable: true,
+    });
+
+    const createAudioContext = vi.fn();
+    const capture = new AudioCapture(
+      { onPcmChunk: vi.fn() },
+      { createAudioContext },
+    );
+
+    const startPromise = capture.start();
+    // User clicks "Beenden" while browser mic permission dialog is still open
+    await capture.stop();
+
+    // Now the browser resolves getUserMedia with a live mic stream
+    resolveGetUserMedia(stream);
+    await startPromise;
+
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(createAudioContext).not.toHaveBeenCalled();
+    expect(capture.isRunning()).toBe(false);
+  });
+
+  it('H1: stops stream and closes AudioContext if stop() is called while awaiting audioWorklet.addModule()', async () => {
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = {
+      getAudioTracks: () => [track],
+      getTracks: () => [track],
+    } as unknown as MediaStream;
+
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: vi.fn().mockResolvedValue(stream) },
+      configurable: true,
+    });
+
+    const { context } = createMockAudioContext();
+    let resolveAddModule!: () => void;
+    context.audioWorklet.addModule = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveAddModule = resolve;
+        }),
+    );
+
+    const capture = new AudioCapture(
+      { onPcmChunk: vi.fn() },
+      {
+        createAudioContext: () => context as unknown as AudioContext,
+      },
+    );
+
+    const startPromise = capture.start();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    await capture.stop();
+    resolveAddModule();
+    await startPromise;
+
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(context.close).toHaveBeenCalledTimes(1);
+    expect(capture.isRunning()).toBe(false);
+  });
 });
 
 describe('AudioPlayback', () => {

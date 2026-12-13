@@ -18,6 +18,7 @@ function createMockDependencies() {
     sendRealtimeInput: vi.fn(),
     sendClientContent: vi.fn(),
     sendToolResponse: vi.fn(),
+    sendContextUpdate: vi.fn(),
     close: vi.fn(),
   };
 
@@ -137,11 +138,11 @@ describe('useLiveSession', () => {
     expect(deps.playback.setMuted).toHaveBeenCalledTimes(1);
     expect(deps.playback.setMuted).toHaveBeenCalledWith(true);
 
-    // Mid-session skillLevel switch sends silent update
+    // Mid-session skillLevel switch uses sendContextUpdate({ systemInstruction })
     rerender({ settings: { ...TEST_SETTINGS, skillLevel: 'advanced' } });
-    expect(deps.session.sendClientContent).toHaveBeenCalledWith(
+    expect(deps.session.sendContextUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
-        turnComplete: false,
+        systemInstruction: expect.anything(),
       }),
     );
 

@@ -20,7 +20,14 @@ export interface UseLiveSessionOptions {
   clientOptions?: Partial<
     Pick<
       GeminiLiveClientOptions,
-      'thinkingLevel' | 'connectSession' | 'createAudioCapture' | 'createAudioPlayback' | 'now'
+      | 'thinkingLevel'
+      | 'micPauseSuspendMs'
+      | 'maxReconnectAttempts'
+      | 'reconnectBaseDelayMs'
+      | 'connectSession'
+      | 'createAudioCapture'
+      | 'createAudioPlayback'
+      | 'now'
     >
   >;
 }
@@ -52,8 +59,9 @@ const INITIAL_SESSION_STATE: LiveSessionState = {
 
 /**
  * React hook managing the full lifecycle of a Gemini Live chess tutor session:
- * connection state, elapsed session timer, mic pause/mute, tutor mute/interrupt,
- * speaking/listening indicators, silent Board->Tutor briefings, and inactivity auto-disconnect.
+ * connection state (including seamless `reconnecting`), elapsed session timer,
+ * mic pause/mute (with automatic 90s suspend + resume), tutor mute/interrupt,
+ * speaking/listening indicators, Board->Tutor briefings, and inactivity auto-disconnect.
  */
 export function useLiveSession(options: UseLiveSessionOptions): UseLiveSessionReturn {
   const [state, setState] = useState<LiveSessionState>(INITIAL_SESSION_STATE);
@@ -83,13 +91,15 @@ export function useLiveSession(options: UseLiveSessionOptions): UseLiveSessionRe
       toolExecutor: (name, args) => toolExecutorRef.current(name, args),
       callbacks: {
         onStatusChange: (status) => {
+          const isLive = status === 'connected' || status === 'reconnecting';
           setState((prev) => ({
             ...prev,
             status,
+            // Preserve elapsedSeconds across transparent reconnects; reset only on fresh connect
             elapsedSeconds: status === 'connecting' ? 0 : prev.elapsedSeconds,
-            isTutorSpeaking: status === 'connected' ? prev.isTutorSpeaking : false,
-            isUserSpeaking: status === 'connected' ? prev.isUserSpeaking : false,
-            micLevel: status === 'connected' ? prev.micLevel : 0,
+            isTutorSpeaking: isLive ? prev.isTutorSpeaking : false,
+            isUserSpeaking: isLive ? prev.isUserSpeaking : false,
+            micLevel: isLive ? prev.micLevel : 0,
           }));
         },
         onError: (error) => {
@@ -117,20 +127,31 @@ export function useLiveSession(options: UseLiveSessionOptions): UseLiveSessionRe
           onToolResultRef.current?.(result);
         },
         onInactivityDisconnect: (minutes) => {
-          onInactivityDisconnectRef.current?.(minutes);
+          // N7: single source of truth — if caller handles onInactivityDisconnect, let caller show notice
+          // without duplicating it in state.error; otherwise set state.error directly.
+          if (onInactivityDisconnectRef.current) {
+            onInactivityDisconnectRef.current(minutes);
+          } else {
+            setState((prev) => ({
+              ...prev,
+              error: `Gespräch nach ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} Inaktivität automatisch getrennt.`,
+            }));
+          }
         },
       },
     });
   }
 
-  // Elapsed session timer (ticks every second while connected)
+  // Elapsed session timer (ticks every second while connected or reconnecting)
   useEffect(() => {
-    if (state.status !== 'connected') {
+    if (state.status !== 'connected' && state.status !== 'reconnecting') {
       return;
     }
     const intervalId = window.setInterval(() => {
       setState((prev) =>
-        prev.status === 'connected' ? { ...prev, elapsedSeconds: prev.elapsedSeconds + 1 } : prev,
+        prev.status === 'connected' || prev.status === 'reconnecting'
+          ? { ...prev, elapsedSeconds: prev.elapsedSeconds + 1 }
+          : prev,
       );
     }, 1000);
     return () => window.clearInterval(intervalId);
@@ -141,7 +162,7 @@ export function useLiveSession(options: UseLiveSessionOptions): UseLiveSessionRe
     clientRef.current?.setInactivityMinutes(options.settings.inactivityMinutes);
   }, [options.settings.inactivityMinutes]);
 
-  // Notify live session seamlessly when user switches Einsteiger <-> Fortgeschritten
+  // Notify live session seamlessly when user switches Einsteiger <-> Fortgeschritten (even while connecting)
   const prevSkillLevelRef = useRef(options.settings.skillLevel);
   useEffect(() => {
     if (prevSkillLevelRef.current !== options.settings.skillLevel) {

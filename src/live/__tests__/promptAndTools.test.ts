@@ -32,6 +32,11 @@ describe('systemPrompt', () => {
       expect(prompt).toContain('Freies Erkunden');
       expect(prompt).toContain('Geführtes Repertoire-Training');
       expect(prompt).toContain('Fallen');
+      expect(prompt).toContain('Nutzerzug');
+      expect(prompt).toContain('Tutorzug');
+      expect(prompt).toContain('Zurückgeblättert');
+      expect(prompt).toContain('Neue Partie');
+      expect(prompt).toContain('Brettausrichtung');
     }
 
     // Beginner-specific guidance
@@ -83,12 +88,16 @@ describe('live model and voice constants', () => {
     );
   });
 
-  it('detects thinkingLevel and non-blocking support per model family', () => {
+  it('detects thinkingLevel and non-blocking support accurately per model family (M6)', () => {
     expect(supportsThinkingLevel('gemini-4-live')).toBe(true);
     expect(supportsThinkingLevel('gemini-3.1-flash-live-preview')).toBe(true);
     expect(supportsThinkingLevel('custom-legacy-audio-model')).toBe(false);
 
     expect(supportsNonBlockingTools('gemini-4-live')).toBe(true);
-    expect(supportsNonBlockingTools('gemini-3.1-flash-live-preview')).toBe(true);
+    expect(supportsNonBlockingTools('gemini-3.8-live')).toBe(true);
+    expect(supportsNonBlockingTools('gemini-2.5-flash-native-audio-preview-12-2025')).toBe(true);
+    // M6: gemini-3.1-flash-live-preview does NOT support NON_BLOCKING, nor should arbitrary '*live*' strings
+    expect(supportsNonBlockingTools('gemini-3.1-flash-live-preview')).toBe(false);
+    expect(supportsNonBlockingTools('custom-unknown-live-model')).toBe(false);
   });
 });

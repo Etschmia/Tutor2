@@ -78,25 +78,3 @@ export function base64ToInt16(base64: string): Int16Array {
   }
   return pcm;
 }
-
-/**
- * Computes normalized Root-Mean-Square (RMS) amplitude in [0, 1].
- */
-export function computeRms(samples: Float32Array | Int16Array): number {
-  if (samples.length === 0) {
-    return 0;
-  }
-  let sumSq = 0;
-  if (samples instanceof Int16Array) {
-    for (let i = 0; i < samples.length; i++) {
-      const n = samples[i] / 0x8000;
-      sumSq += n * n;
-    }
-  } else {
-    for (let i = 0; i < samples.length; i++) {
-      const n = samples[i];
-      sumSq += n * n;
-    }
-  }
-  return Math.min(1, Math.sqrt(sumSq / samples.length));
-}
