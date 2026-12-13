@@ -48,6 +48,8 @@ export interface LiveSettings {
   explorerRatings: ExplorerRatingPreset;
   /** Optional Lichess personal access token to avoid public Explorer rate limits */
   lichessToken: string;
+  /** Optional Lichess username for auto-orienting imported games & telling the Tutor your side */
+  lichessUsername: string;
 }
 
 export interface LiveSessionState {
@@ -81,4 +83,5 @@ export const DEFAULT_LIVE_SETTINGS: LiveSettings = {
   inactivityMinutes: 10,
   explorerRatings: 'auto',
   lichessToken: '',
+  lichessUsername: '',
 };

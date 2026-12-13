@@ -11,7 +11,80 @@ export type BriefingReason =
   | 'reset'
   | 'skill_change'
   | 'session_start'
-  | 'reconnect';
+  | 'reconnect'
+  | 'load_session'
+  | 'load_lichess_game'
+  | 'restore_game';
+
+export type LichessJudgmentName = 'Inaccuracy' | 'Mistake' | 'Blunder';
+
+export type LichessJudgmentGlyph = '?!' | '?' | '??';
+
+export interface LichessPlyAnalysis {
+  /** 1-based half-move index (ply) this evaluation belongs to */
+  ply: number;
+  /** Centipawn score from White's perspective */
+  evalCp?: number;
+  /** Forced mate in N moves from White's perspective (+White, -Black) */
+  mate?: number;
+  /** Best engine move in UCI notation (when blunder/mistake/inaccuracy occurred) */
+  bestUci?: string;
+  /** Best engine move in German SAN */
+  bestSanDe?: string;
+  /** Better line in English SAN */
+  variationEn?: string[];
+  /** Better line in German SAN */
+  variationDe?: string[];
+  /** Lichess mistake/blunder/inaccuracy judgment if present */
+  judgment?: {
+    name: LichessJudgmentName;
+    glyph: LichessJudgmentGlyph;
+    comment: string;
+  };
+}
+
+export interface LichessPlayerInfo {
+  name: string;
+  rating?: number;
+}
+
+export interface LoadedLichessGame {
+  /** Normalized 8-character Lichess game ID */
+  id: string;
+  /** Canonical game URL (https://lichess.org/<id>) */
+  url: string;
+  white: LichessPlayerInfo;
+  black: LichessPlayerInfo;
+  speed?: string;
+  status?: string;
+  winner?: PieceColor;
+  openingNameEn?: string;
+  openingEco?: string;
+  /** Full mainline moves in English SAN */
+  movesEn: string[];
+  /** Per-ply Lichess server analysis indexed by 1-based ply */
+  analysis: Record<number, LichessPlyAnalysis>;
+  /** Matched color if the configured Lichess username played in this game */
+  userColor?: PieceColor;
+  /** Recommended initial board orientation */
+  initialOrientation: BoardOrientation;
+}
+
+export interface SavedSession {
+  id: string;
+  name: string;
+  /** ISO-8601 timestamp when saved */
+  savedAt: string;
+  /** Full game move sequence in English SAN */
+  movesEn: string[];
+  /** Active half-move index (0..movesEn.length) */
+  currentPly: number;
+  boardOrientation: BoardOrientation;
+  /** Optional display label (e.g. German opening name) */
+  openingLabel?: string;
+  /** Optional attached Lichess game metadata & analysis */
+  lichessGame?: LoadedLichessGame;
+}
 
 export interface MoveRecord {
   /** 1-based half-move index (1 = White's 1st move, 2 = Black's 1st move, ...) */
@@ -160,6 +233,14 @@ export interface PositionBriefing {
   reason?: BriefingReason;
   /** Board perspective currently shown to the player */
   boardOrientation?: BoardOrientation;
+  /** Loaded Lichess game metadata when reviewing an imported game */
+  lichessGame?: LoadedLichessGame;
+  /** Lichess server analysis for the current ply, if available */
+  currentLichessAnalysis?: LichessPlyAnalysis;
+  /** True when user deviated from a loaded Lichess game into temporary side-line exploration */
+  isExploringSideLine?: boolean;
+  /** 0-based ply where the side-line branched off from the loaded Lichess game */
+  sideLineBranchPly?: number;
   /** Game status flags */
   isCheck: boolean;
   isCheckmate: boolean;
