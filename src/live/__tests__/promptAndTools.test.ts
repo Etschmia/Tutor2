@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GEMINI_LIVE_MODEL_PRESETS,
   GEMINI_LIVE_VOICES,
+  supportsContextUpdate,
   supportsNonBlockingTools,
   supportsThinkingLevel,
 } from '../constants';
@@ -41,6 +42,7 @@ describe('systemPrompt', () => {
       expect(prompt).toContain('Lichess-Analyse');
       expect(prompt).toContain('Ausprobier-Modus');
       expect(prompt).toContain('Originalpartie');
+      expect(prompt).toContain('startBeforeLastMove: true');
     }
 
     // Beginner-specific guidance
@@ -69,6 +71,11 @@ describe('toolDeclarations', () => {
       expect(isBoardToolName(decl.name ?? '')).toBe(true);
     }
     expect(isBoardToolName('unknown_tool')).toBe(false);
+
+    // R4: demonstrate_line exposes startBeforeLastMove & fromPly parameters
+    const demoDecl = declarations.find((d) => d.name === 'demonstrate_line');
+    expect(demoDecl?.parameters?.properties).toHaveProperty('startBeforeLastMove');
+    expect(demoDecl?.parameters?.properties).toHaveProperty('fromPly');
   });
 
   it('can omit NON_BLOCKING behavior when explicitly disabled', () => {
@@ -103,5 +110,10 @@ describe('live model and voice constants', () => {
     // M6: gemini-3.1-flash-live-preview does NOT support NON_BLOCKING, nor should arbitrary '*live*' strings
     expect(supportsNonBlockingTools('gemini-3.1-flash-live-preview')).toBe(false);
     expect(supportsNonBlockingTools('custom-unknown-live-model')).toBe(false);
+
+    // R10: sendContextUpdate is supported only on Gemini 4 Live
+    expect(supportsContextUpdate('gemini-4-live')).toBe(true);
+    expect(supportsContextUpdate('gemini-3.1-flash-live-preview')).toBe(false);
+    expect(supportsContextUpdate('custom-unknown-live-model')).toBe(false);
   });
 });

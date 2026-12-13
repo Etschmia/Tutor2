@@ -87,14 +87,14 @@ export function createBoardToolDeclarations(options?: {
     {
       name: 'demonstrate_line',
       description:
-        'Führt eine kurze Variante (2 bis 6 Halbzüge) animiert als Vorschau auf dem Brett vor und kehrt danach sanft zur echten Stellung zurück. Ideal für "Wenn Schwarz jetzt nimmt, passiert das hier..." oder zum Vorführen von Eröffnungsfallen. Die Antwort enthält die geschätzte Animationsdauer (`durationMs`) – rufe währenddessen kein `play_move` auf, da ein echter Zug die Vorschau abbricht.',
+        'Führt eine kurze Variante (2 bis 6 Halbzüge) animiert als Vorschau auf dem Brett vor und kehrt danach sanft zur echten Stellung zurück. Ideal für "Wenn Schwarz jetzt nimmt, passiert das hier...", Eröffnungsfallen oder bessere Alternativen zu einem gerade gespielten Fehler. Nutze `startBeforeLastMove: true` (oder `fromPly`), wenn du eine bessere Alternative ZUM ZULETZT GESPIELTEN Zug vorführen willst (z. B. nach einem Patzer oder einer Lichess-Fehleranalyse). Die Antwort enthält `durationMs` – rufe währenddessen kein `play_move` auf.',
       parameters: {
         type: Type.OBJECT,
         properties: {
           moves: {
             type: Type.ARRAY,
             description:
-              'Legale Zugfolge ab der aktuellen Stellung in englischer SAN-Notation (z. B. ["Nxe5", "Qe7", "Nf3", "Qxe4+"]) oder UCI (z. B. ["f3e5"]).',
+              'Legale Zugfolge ab der Startstellung (aktuell, oder vor dem letzten Zug bei `startBeforeLastMove: true`) in englischer SAN-Notation (z. B. ["Qd2", "Bc5"] oder ["Nxe5", "Qe7", "Nf3", "Qxe4+"]) oder UCI.',
             items: {
               type: Type.STRING,
             },
@@ -103,6 +103,16 @@ export function createBoardToolDeclarations(options?: {
             type: Type.BOOLEAN,
             description:
               'Wenn true (Standard), kehrt das Brett nach der Animation automatisch zur realen Stellung zurück.',
+          },
+          startBeforeLastMove: {
+            type: Type.BOOLEAN,
+            description:
+              'Wenn true, beginnt die Vorschau in der Stellung VOR dem zuletzt gespielten Zug – zwingend nutzen, wenn du eine bessere Alternative zum gerade gespielten Fehler/Lichess-Zug zeigen willst.',
+          },
+          fromPly: {
+            type: Type.INTEGER,
+            description:
+              'Optionaler Halbzug-Index (0 = Ausgangsstellung) als exakter Startpunkt der Vorschau. Hat Vorrang vor `startBeforeLastMove`.',
           },
         },
         required: ['moves'],
