@@ -220,6 +220,11 @@ const SEGMENT_DE = {
   'Two Knights Attack': 'Zweispringerangriff',
   'Three Knights Variation': 'Dreispringervariante',
   'Three Knights System': 'Dreispringersystem',
+  'Three Knights Game': 'Dreispringerspiel',
+  'Old Benoni': 'Alt-Benoni',
+  'Old Sicilian': 'Alt-Sizilianisch',
+  'Old Line': 'Alte Variante',
+  'Old Variation': 'Alte Variante',
   'Four Knights Variation': 'Vierspringervariante',
   'Four Knights System': 'Vierspringersystem',
   'Four Knights Game': 'Vierspringerspiel',
@@ -526,6 +531,8 @@ function translateInlineChessTerms(text) {
     [/\bMexican\b/g, 'Mexikanische'],
     [/\bBasque\b/g, 'Baskische'],
     [/\bLine\b/g, 'Variante'],
+    [/\bOld\b/g, 'Alte'],
+    [/\bGame\b/g, 'Spiel'],
   ];
 
   for (const [regex, replacement] of wordRules) {
@@ -659,7 +666,7 @@ async function loadTsvText(filename, inputDir) {
 }
 
 const UNTRANSLATED_CHECK_RE =
-  /\b(Pawn|Pawns|Knight|Knights|Bishop|Bishops|Rook|Rooks|Queen|Queens|King|Kings|Delayed|Exchange|Poisoned|Accepted|Declined|Deferred|Countergambit|Counterattack|Modern|Classical|Closed|Open|Symmetrical|Accelerated|Reversed|Attack|Defense|Opening|Variation|Line|Trap|Check|Wing|Center|Central|Quiet|Normal|Main|Traditional|Orthodox|Sacrifice|Pin|Fork|Sicilian|Catalan|Scotch|English|French|Spanish|Italian|Russian|Polish|Dutch|Hungarian|Austrian|German|Swiss|Czech|Norwegian|Baltic|Chinese|American|Indian|with)\b/g;
+  /\b(Pawn|Pawns|Knight|Knights|Bishop|Bishops|Rook|Rooks|Queen|Queens|King|Kings|Delayed|Exchange|Poisoned|Accepted|Declined|Deferred|Countergambit|Counterattack|Modern|Classical|Closed|Open|Symmetrical|Accelerated|Reversed|Attack|Defense|Opening|Variation|Line|Trap|Check|Wing|Center|Central|Quiet|Normal|Main|Traditional|Orthodox|Sacrifice|Pin|Fork|Sicilian|Catalan|Scotch|English|French|Spanish|Italian|Russian|Polish|Dutch|Hungarian|Austrian|German|Swiss|Czech|Norwegian|Baltic|Chinese|American|Indian|Old|Game|with)\b/g;
 
 async function main() {
   const inputDirIdx = process.argv.indexOf('--input-dir');

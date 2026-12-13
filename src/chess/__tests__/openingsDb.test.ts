@@ -15,9 +15,9 @@ describe('openingsDb', () => {
     expect(db.size).toBeGreaterThan(3500);
   });
 
-  it('contains zero remaining untranslated core English chess terms across all 3,865 German names (N5)', () => {
+  it('contains zero remaining untranslated core English chess terms (including Old/Game) across all 3,865 German names (N5 + R18)', () => {
     const englishLeakRe =
-      /\b(Pawn|Knight|Bishop|Rook|Queen|King|Delayed|Exchange|Poisoned|Accepted|Declined|Deferred|Countergambit|Variation|Defense|Attack|Opening)\b/;
+      /\b(Pawn|Knight|Bishop|Rook|Queen|King|Delayed|Exchange|Poisoned|Accepted|Declined|Deferred|Countergambit|Variation|Defense|Attack|Opening|Old|Game)\b/;
     const leaks = Object.values(raw)
       .map(([, nameDe]) => nameDe)
       .filter((nameDe) => englishLeakRe.test(nameDe));

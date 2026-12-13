@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * Stockfish-verified opening traps builder (H6).
+ * Stockfish-verified opening traps builder (H6 + R16).
  *
  * Reads `public/data/traps.pgn`, evaluates every candidate trap trigger move
- * with the bundled single-threaded Stockfish 19 Lite WASM engine, keeps ONLY
- * genuine tactical traps where:
+ * AND its first refutation move with the bundled single-threaded Stockfish 19 Lite
+ * WASM engine, keeping ONLY genuine tactical traps where:
  *   - The trigger move loses >= 90 cp (0.9 pawns) for the moving side, AND
  *   - The benefiting side stands >= +100 cp (+1.0 pawns) immediately afterward
- *     (or has a forced mate).
+ *     (or has a forced mate), AND
+ *   - The first refutation move preserves >= +100 cp (+1.0 pawns) winning advantage
+ *     (if the PGN's move drops the advantage, it is automatically replaced by
+ *     Stockfish's best winning PV line; if no winning refutation exists, rejected).
  *
  * Maps trap titles to clean German opening names from `public/data/openings.json`
  * (never leaking English names or raw online player handles), distinguishes
@@ -15,7 +18,7 @@
  *
  * Usage:
  *   node scripts/verify-traps.mjs
- *   node scripts/verify-traps.mjs --movetime 150
+ *   node scripts/verify-traps.mjs --movetime 120
  */
 import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -37,6 +40,7 @@ const MIN_DROP_CP = 90;
 const MIN_ADVANTAGE_AFTER_CP = 100;
 const MIN_POTENTIAL_PLY = 4; // Never fire pre-trigger traps on ply 1 (1. e4) or ply 2 (1. e4 e5)
 const MATE_EQUIVALENT_CP = 10000;
+const UCI_MOVE_RE = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
 
 const RESULT_TOKEN_RE = /^(1-0|0-1|1\/2-1\/2|\*)$/;
 const RESULT_NOTE_RE = /^(1-0|0-1|1\/2-1\/2)\b/;
@@ -99,11 +103,27 @@ function parseMovetext(pgnText) {
     const ann = tok.match(/[?!]+$/)?.[0] ?? '';
     const san = tok.slice(0, tok.length - ann.length);
     if (!san) continue;
-    // Count ? and ?? as explicitly bad, but not bare ?!
     const isBad = ann === '?' || ann === '??';
     moves.push({ san, bad: isBad });
   }
   return { moves, comments };
+}
+
+function pvUciToSanList(fen, pvUci, maxMoves = 6) {
+  const chess = new Chess(fen);
+  const sanList = [];
+  for (let i = 0; i < Math.min(pvUci.length, maxMoves); i++) {
+    const m = UCI_MOVE_RE.exec(pvUci[i]);
+    if (!m) break;
+    try {
+      const moved = chess.move({ from: m[1], to: m[2], promotion: m[3] });
+      if (!moved) break;
+      sanList.push(moved.san);
+    } catch {
+      break;
+    }
+  }
+  return sanList;
 }
 
 /** Lightweight Node wrapper around our bundled single-threaded Stockfish 19 Lite WASM. */
@@ -143,25 +163,27 @@ async function createNodeStockfish() {
 
   const evalCache = new Map();
 
-  /** Returns evaluation in centipawns from White's perspective. */
-  async function evaluateWhiteCp(fen, movetimeMs) {
+  /** Returns `{ whiteCp, pvUci }` from White's perspective. */
+  async function evaluatePosition(fen, movetimeMs) {
     const epd = normalizeFenToEpd(fen);
     if (evalCache.has(epd)) return evalCache.get(epd);
 
     const chess = new Chess(fen);
     const turn = chess.turn();
     if (chess.isCheckmate()) {
-      const val = turn === 'w' ? -MATE_EQUIVALENT_CP : MATE_EQUIVALENT_CP;
+      const val = { whiteCp: turn === 'w' ? -MATE_EQUIVALENT_CP : MATE_EQUIVALENT_CP, pvUci: [] };
       evalCache.set(epd, val);
       return val;
     }
     if (chess.isDraw() || chess.isStalemate()) {
-      evalCache.set(epd, 0);
-      return 0;
+      const val = { whiteCp: 0, pvUci: [] };
+      evalCache.set(epd, val);
+      return val;
     }
 
     const whiteSign = turn === 'w' ? 1 : -1;
     let lastWhiteCp = 0;
+    let lastPvUci = [];
 
     const done = new Promise((resolve) => {
       const onLine = (line) => {
@@ -179,9 +201,18 @@ async function createNodeStockfish() {
                   : -MATE_EQUIVALENT_CP + Math.min(Math.abs(mateWhite), 50) * 10;
             }
           }
+          const pvMatch = /\bpv\s+(.+)$/.exec(line);
+          if (pvMatch) {
+            const uciTokens = pvMatch[1].trim().split(/\s+/).filter((t) => UCI_MOVE_RE.test(t));
+            if (uciTokens.length > 0) lastPvUci = uciTokens;
+          }
         } else if (line.startsWith('bestmove ')) {
+          const bestTok = line.split(/\s+/)[1];
+          if (lastPvUci.length === 0 && bestTok && UCI_MOVE_RE.test(bestTok)) {
+            lastPvUci = [bestTok];
+          }
           listeners.delete(onLine);
-          resolve(lastWhiteCp);
+          resolve({ whiteCp: lastWhiteCp, pvUci: lastPvUci });
         }
       };
       listeners.add(onLine);
@@ -189,13 +220,13 @@ async function createNodeStockfish() {
 
     sf.processCommand(`position fen ${fen}`);
     sf.processCommand(`go movetime ${movetimeMs}`);
-    const cp = await done;
-    evalCache.set(epd, cp);
-    return cp;
+    const result = await done;
+    evalCache.set(epd, result);
+    return result;
   }
 
   return {
-    evaluateWhiteCp,
+    evaluatePosition,
     get cacheSize() {
       return evalCache.size;
     },
@@ -259,6 +290,7 @@ async function main() {
   let candidatesChecked = 0;
   let candidatesKept = 0;
   let candidatesRejected = 0;
+  let refutationsReplaced = 0;
   let potentialSkippedEarlyPly = 0;
 
   const addTrap = (epd, trap) => {
@@ -319,7 +351,6 @@ async function main() {
       .filter(({ pos }) => pos.color === loserColor);
     if (loserEntries.length === 0) continue;
 
-    // Check explicitly annotated bad moves plus the loser's last 2 moves (always Stockfish-verified!)
     const candidateMap = new Map();
     for (const entry of loserEntries) {
       if (entry.pos.bad) candidateMap.set(entry.idx, entry);
@@ -333,19 +364,45 @@ async function main() {
       if (refSlice.length === 0) continue;
 
       candidatesChecked++;
-      const cpBefore = await sf.evaluateWhiteCp(pos.fenBefore, movetimeMs);
-      const cpAfter = await sf.evaluateWhiteCp(pos.fenAfter, movetimeMs);
+      const evalBefore = await sf.evaluatePosition(pos.fenBefore, movetimeMs);
+      const evalAfter = await sf.evaluatePosition(pos.fenAfter, movetimeMs);
 
-      const evalDropCp = (cpAfter - cpBefore) * winSign;
-      const winnerAdvantageAfterCp = cpAfter * winSign;
+      const evalDropCp = (evalAfter.whiteCp - evalBefore.whiteCp) * winSign;
+      const winnerAdvantageAfterCp = evalAfter.whiteCp * winSign;
 
       if (evalDropCp < MIN_DROP_CP || winnerAdvantageAfterCp < MIN_ADVANTAGE_AFTER_CP) {
         candidatesRejected++;
         continue;
       }
 
+      // R16: Verify the first refutation move with Stockfish!
+      let refutationMovesEn = refSlice.map((p) => p.sanEn);
+      const evalAfterFirstRef = await sf.evaluatePosition(refSlice[0].fenAfter, movetimeMs);
+      const winnerAdvAfterRefCp = evalAfterFirstRef.whiteCp * winSign;
+
+      if (winnerAdvAfterRefCp < MIN_ADVANTAGE_AFTER_CP) {
+        const sfRefMovesEn = pvUciToSanList(pos.fenAfter, evalAfter.pvUci, 6);
+        if (sfRefMovesEn.length === 0) {
+          candidatesRejected++;
+          continue;
+        }
+        // Double-check Stockfish's best refutation move preserves >= +100 cp
+        const verifyBoard = new Chess(pos.fenAfter);
+        const sfMoved = verifyBoard.move(sfRefMovesEn[0]);
+        if (!sfMoved) {
+          candidatesRejected++;
+          continue;
+        }
+        const evalAfterSfRef = await sf.evaluatePosition(verifyBoard.fen(), movetimeMs);
+        if (evalAfterSfRef.whiteCp * winSign < MIN_ADVANTAGE_AFTER_CP) {
+          candidatesRejected++;
+          continue;
+        }
+        refutationMovesEn = sfRefMovesEn;
+        refutationsReplaced++;
+      }
+
       candidatesKept++;
-      const refutationMovesEn = refSlice.map((p) => p.sanEn);
       const refutationMovesDe = refutationMovesEn.map(toGermanSan);
       const refutationDe = refutationMovesDe.slice(0, 4).join(' ');
       const triggerMoveEn = pos.sanEn;
@@ -409,10 +466,9 @@ async function main() {
   await fs.writeFile(OUT_PATH, json, 'utf-8');
 
   console.log(
-    `Verified traps.pgn -> ${OUT_PATH}: ${gamesParsed} games, ${candidatesChecked} candidates checked (${sf.cacheSize} unique FENs @ ${movetimeMs}ms), ${candidatesKept} kept, ${candidatesRejected} rejected (${potentialSkippedEarlyPly} early-ply potential skipped), ${epdCount} indexed EPDs (${(json.length / 1024).toFixed(1)} KB).`,
+    `Verified traps.pgn -> ${OUT_PATH}: ${gamesParsed} games, ${candidatesChecked} candidates checked (${sf.cacheSize} unique FENs @ ${movetimeMs}ms), ${candidatesKept} kept (${refutationsReplaced} weak PGN refutations replaced with Stockfish best PV), ${candidatesRejected} rejected (${potentialSkippedEarlyPly} early-ply potential skipped), ${epdCount} indexed EPDs (${(json.length / 1024).toFixed(1)} KB).`,
   );
 
-  // Spot-check: verify ZERO traps after 1. e4 and 1. e4 e5
   const check = (moves, label) => {
     const c = new Chess();
     for (const m of moves) c.move(m);
