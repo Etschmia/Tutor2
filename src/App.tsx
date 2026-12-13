@@ -560,12 +560,11 @@ export function App() {
 
   const handleSkillLevelChange = useCallback(
     (skillLevel: SkillLevel) => {
-      setSettings((prev) => {
-        if (prev.skillLevel === skillLevel) return prev;
-        const next: LiveSettings = { ...prev, skillLevel };
-        persistSettings(next);
-        return next;
-      });
+      if (settingsRef.current.skillLevel === skillLevel) return;
+      const next: LiveSettings = { ...settingsRef.current, skillLevel };
+      settingsRef.current = next;
+      persistSettings(next);
+      setSettings(next);
       void runBackgroundBriefing({ notifyLive: false, previousFen: null });
     },
     [runBackgroundBriefing],
@@ -573,8 +572,9 @@ export function App() {
 
   const handleSaveSettings = useCallback(
     (nextSettings: LiveSettings) => {
-      setSettings(nextSettings);
+      settingsRef.current = nextSettings;
       persistSettings(nextSettings);
+      setSettings(nextSettings);
       setIsSettingsOpen(false);
       live.clearError();
       void runBackgroundBriefing({ notifyLive: false, previousFen: null });

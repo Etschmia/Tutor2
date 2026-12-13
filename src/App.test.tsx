@@ -30,6 +30,7 @@ vi.mock('./chess', async (importOriginal) => {
   };
 });
 
+import { lichessExplorer } from './chess';
 import App from './App';
 
 describe('App integration', () => {
@@ -78,9 +79,12 @@ describe('App integration', () => {
     expect(window.localStorage.getItem('tutor2.apiKey.v1')).toBeNull();
   });
 
-  it('persists skill level changes across renders', async () => {
+  it('persists skill level changes and passes the new level to background briefing immediately', async () => {
     const user = userEvent.setup();
     render(<App />);
+
+    const getMovesSpy = vi.mocked(lichessExplorer.getMoves);
+    getMovesSpy.mockClear();
 
     const advancedRadio = screen.getByLabelText(/Fortgeschritten/i);
     await user.click(advancedRadio);
@@ -89,5 +93,9 @@ describe('App integration', () => {
       skillLevel?: string;
     };
     expect(saved.skillLevel).toBe('advanced');
+    expect(getMovesSpy).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ skillLevel: 'advanced' }),
+    );
   });
 });
