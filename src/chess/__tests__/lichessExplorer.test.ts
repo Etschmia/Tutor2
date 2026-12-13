@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { LichessExplorerClient, resolveExplorerBracket } from '../lichessExplorer';
 
 const AFTER_E4_FEN = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+const AFTER_D4_FEN = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1';
+const AFTER_C4_FEN = 'rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR b KQkq - 0 1';
+const AFTER_NF3_FEN = 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1';
 
 function makeJsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -42,7 +45,6 @@ describe('lichessExplorer', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0][0])).toContain('/masters');
 
-    // Second call hits cache without extra network request
     const res2 = await client.getMoves(AFTER_E4_FEN, {
       skillLevel: 'beginner',
       fetchImpl: fetchMock,
@@ -76,29 +78,83 @@ describe('lichessExplorer', () => {
     expect(res.moves[0].sanEn).toBe('e5');
   });
 
-  it('degrades gracefully on network errors and 429 rate-limits without throwing', async () => {
+  it('retries /masters WITHOUT Authorization header when an invalid token yields 401 on masters preset (N4)', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async (_url, init) => {
+        const headers = init?.headers as Record<string, string> | undefined;
+        if (headers?.Authorization) {
+          return new Response('Unauthorized', { status: 401 });
+        }
+        return makeJsonResponse({
+          moves: [{ uci: 'c7c5', san: 'c5', white: 100, draws: 100, black: 100 }],
+        });
+      });
+
+    const client = new LichessExplorerClient();
+    const res = await client.getMoves(AFTER_E4_FEN, {
+      skillLevel: 'advanced',
+      ratingPreset: 'masters',
+      lichessToken: 'lip_bad_token',
+      fetchImpl: fetchMock,
+    });
+
+    expect(res.source).toBe('masters');
+    expect(res.moves[0]?.sanEn).toBe('c5');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // First call had Authorization, second retry omitted it
+    expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>)?.Authorization).toBe(
+      'Bearer lip_bad_token',
+    );
+    expect(
+      (fetchMock.mock.calls[1][1]?.headers as Record<string, string>)?.Authorization,
+    ).toBeUndefined();
+
+    // Subsequent call on another FEN skips the invalid token directly (1 request)
+    await client.getMoves(AFTER_D4_FEN, {
+      skillLevel: 'advanced',
+      ratingPreset: 'masters',
+      lichessToken: 'lip_bad_token',
+      fetchImpl: fetchMock,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(
+      (fetchMock.mock.calls[2][1]?.headers as Record<string, string>)?.Authorization,
+    ).toBeUndefined();
+  });
+
+  it('opens circuit breaker after 3 consecutive network errors and respects 429 cooldown (M2)', async () => {
     const offlineFetch = vi.fn<typeof fetch>().mockRejectedValue(new Error('Network offline'));
     const client = new LichessExplorerClient();
 
-    const offlineRes = await client.getMoves(AFTER_E4_FEN, {
+    await client.getMoves(AFTER_E4_FEN, { skillLevel: 'advanced', fetchImpl: offlineFetch });
+    await client.getMoves(AFTER_D4_FEN, { skillLevel: 'advanced', fetchImpl: offlineFetch });
+    expect(client.isCircuitOpen).toBe(false);
+    await client.getMoves(AFTER_C4_FEN, { skillLevel: 'advanced', fetchImpl: offlineFetch });
+    expect(client.isCircuitOpen).toBe(true);
+    expect(offlineFetch).toHaveBeenCalledTimes(3);
+
+    // 4th call during circuit-open skips network completely
+    const skipped = await client.getMoves(AFTER_NF3_FEN, {
       skillLevel: 'advanced',
       fetchImpl: offlineFetch,
     });
-    expect(offlineRes.source).toBe('fallback');
-    expect(offlineRes.moves).toEqual([]);
+    expect(skipped.source).toBe('fallback');
+    expect(offlineFetch).toHaveBeenCalledTimes(3);
 
+    // Separate client verifying 429 rate-limit cooldown
+    const rateClient = new LichessExplorerClient();
     const rateLimitFetch = vi
       .fn<typeof fetch>()
       .mockResolvedValue(new Response('Too Many Requests', { status: 429 }));
-    const rateRes = await client.getMoves(AFTER_E4_FEN, {
+    const rateRes = await rateClient.getMoves(AFTER_E4_FEN, {
       skillLevel: 'advanced',
       fetchImpl: rateLimitFetch,
     });
     expect(rateRes.source).toBe('fallback');
     expect(rateLimitFetch).toHaveBeenCalledTimes(1);
 
-    // Subsequent call during cooldown skips network entirely
-    const duringCooldown = await client.getMoves(AFTER_E4_FEN, {
+    const duringCooldown = await rateClient.getMoves(AFTER_D4_FEN, {
       skillLevel: 'advanced',
       fetchImpl: rateLimitFetch,
     });

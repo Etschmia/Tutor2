@@ -25,6 +25,7 @@ export {
   parseUciInfoLine,
   convertPvUciToSan,
   analyzeMoveQuality,
+  selectBestPvLines,
   type WorkerLike,
   type StockfishClientOptions,
   type EvaluateOptions,
@@ -40,8 +41,11 @@ export {
 export {
   trapsDb,
   createTrapsDb,
+  createTrapsDbFromJson,
+  buildTrapsIndexFromJson,
   parseTrapsPgn,
   parsePgnMovetext,
+  type RawTrapsMap,
   type TrapsIndex,
 } from './trapsDb';
 
@@ -55,6 +59,7 @@ export {
 
 export {
   formatEvalScore,
+  formatBriefingReason,
   formatBriefingSummary,
   createPositionBriefing,
   buildPositionBriefing,

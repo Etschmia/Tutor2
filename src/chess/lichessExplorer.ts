@@ -5,6 +5,8 @@ import { normalizeFenKey, toGermanSan } from './sanGerman';
 const EXPLORER_BASE = 'https://explorer.lichess.ovh';
 const DEFAULT_TIMEOUT_MS = 2500;
 const RATE_LIMIT_COOLDOWN_MS = 60_000;
+const CIRCUIT_BREAKER_THRESHOLD = 3;
+const CIRCUIT_BREAKER_COOLDOWN_MS = 60_000;
 const CACHE_TTL_MS = 10 * 60_000;
 const MAX_CACHE_ENTRIES = 250;
 
@@ -112,18 +114,26 @@ function parseExplorerMoves(data: RawLichessResponse, maxMoves: number): Explore
 
 /**
  * Lichess Opening Explorer client with caching, optional Bearer token support,
- * automatic fallback from `/lichess` (token-gated) to `/masters` (public CORS `*`),
- * and silent offline / rate-limit degradation.
+ * automatic retry without Authorization on 401 (N4), circuit-breaker backoff
+ * after repeated network/timeout failures (M2), and silent offline degradation.
  */
 export class LichessExplorerClient {
   private cache = new Map<string, CacheEntry>();
   private rateLimitedUntil = 0;
+  private circuitOpenUntil = 0;
+  private consecutiveFailures = 0;
   private rejectedTokens = new Set<string>();
 
   clearCache(): void {
     this.cache.clear();
     this.rateLimitedUntil = 0;
+    this.circuitOpenUntil = 0;
+    this.consecutiveFailures = 0;
     this.rejectedTokens.clear();
+  }
+
+  get isCircuitOpen(): boolean {
+    return Date.now() < this.circuitOpenUntil;
   }
 
   /**
@@ -145,7 +155,8 @@ export class LichessExplorerClient {
       return cached.result;
     }
 
-    if (Date.now() < this.rateLimitedUntil) {
+    const now = Date.now();
+    if (now < this.rateLimitedUntil || now < this.circuitOpenUntil) {
       return { moves: [], source: 'fallback', poolLabel: bracket.label };
     }
 
@@ -154,7 +165,7 @@ export class LichessExplorerClient {
       return { moves: [], source: 'fallback', poolLabel: bracket.label };
     }
 
-    // 1. Try authenticated `/lichess` Elo-bracket explorer if a token is available
+    // 1. Try authenticated `/lichess` Elo-bracket explorer if a valid token is available
     if (canUseLichessDb) {
       const url = new URL(`${EXPLORER_BASE}/lichess`);
       url.searchParams.set('variant', 'standard');
@@ -174,6 +185,7 @@ export class LichessExplorerClient {
       );
 
       if (res.status === 'ok') {
+        this.recordSuccess();
         const result: ExplorerResult = {
           moves: parseExplorerMoves(res.data, maxMoves),
           source: 'lichess',
@@ -185,11 +197,12 @@ export class LichessExplorerClient {
 
       if (res.status === 'unauthorized') {
         this.rejectedTokens.add(token);
-        // Fall through cleanly to public `/masters` endpoint
+        // Fall through cleanly to public `/masters` endpoint without Authorization
       } else if (res.status === 'rate_limited') {
         this.rateLimitedUntil = Date.now() + RATE_LIMIT_COOLDOWN_MS;
         return { moves: [], source: 'fallback', poolLabel: bracket.label };
       } else {
+        this.recordFailure(options.signal);
         return { moves: [], source: 'fallback', poolLabel: bracket.label };
       }
     }
@@ -206,12 +219,12 @@ export class LichessExplorerClient {
     mastersUrl.searchParams.set('topGames', '0');
     mastersUrl.searchParams.set('fen', fen);
 
-    const headers: Record<string, string> = {};
-    if (token && !this.rejectedTokens.has(token)) {
-      headers.Authorization = `Bearer ${token}`;
-    }
+    const useTokenForMasters = token.length > 0 && !this.rejectedTokens.has(token);
+    const headers: Record<string, string> = useTokenForMasters
+      ? { Authorization: `Bearer ${token}` }
+      : {};
 
-    const mastersRes = await this.fetchJson(
+    let mastersRes = await this.fetchJson(
       fetchFn,
       mastersUrl.toString(),
       headers,
@@ -219,7 +232,21 @@ export class LichessExplorerClient {
       options.signal,
     );
 
+    // N4: If `/masters` rejected an invalid token with 401/403, mark the token invalid
+    // and immediately retry `/masters` WITHOUT the Authorization header!
+    if (mastersRes.status === 'unauthorized' && useTokenForMasters) {
+      this.rejectedTokens.add(token);
+      mastersRes = await this.fetchJson(
+        fetchFn,
+        mastersUrl.toString(),
+        {},
+        options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+        options.signal,
+      );
+    }
+
     if (mastersRes.status === 'ok') {
+      this.recordSuccess();
       const result: ExplorerResult = {
         moves: parseExplorerMoves(mastersRes.data, maxMoves),
         source: 'masters',
@@ -232,9 +259,25 @@ export class LichessExplorerClient {
 
     if (mastersRes.status === 'rate_limited') {
       this.rateLimitedUntil = Date.now() + RATE_LIMIT_COOLDOWN_MS;
+    } else if (mastersRes.status === 'error') {
+      this.recordFailure(options.signal);
     }
 
     return { moves: [], source: 'fallback', poolLabel: 'Meisterpartien' };
+  }
+
+  private recordSuccess(): void {
+    this.consecutiveFailures = 0;
+    this.circuitOpenUntil = 0;
+  }
+
+  private recordFailure(externalSignal?: AbortSignal): void {
+    // External caller aborts (e.g. rapid move superseding) do not count as Lichess outages
+    if (externalSignal?.aborted) return;
+    this.consecutiveFailures += 1;
+    if (this.consecutiveFailures >= CIRCUIT_BREAKER_THRESHOLD) {
+      this.circuitOpenUntil = Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS;
+    }
   }
 
   private storeCache(key: string, result: ExplorerResult): void {
