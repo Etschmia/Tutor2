@@ -9,7 +9,11 @@ import {
 
 const RESULT_TOKEN_RE = /^(1-0|0-1|1\/2-1\/2|\*)$/;
 const RESULT_NOTE_RE = /^(1-0|0-1|1\/2-1\/2)\b/;
-const BAD_NAGS = new Set(['$2', '$4', '$6']); // ?, ??, ?!
+const BAD_NAGS = new Set(['$2', '$4']); // ? and ?? (not bare ?!)
+const MIN_POTENTIAL_PLY = 4; // Avoid noisy pre-trigger traps on ply 1 (1. e4) or ply 2 (1. e4 e5)
+
+/** Pre-verified JSON format written by `scripts/verify-traps.mjs` into `public/data/traps.json`. */
+export type RawTrapsMap = Record<string, TrapInfo[]>;
 
 interface ParsedMoveToken {
   san: string;
@@ -23,12 +27,6 @@ interface PlayedTrapPosition {
   sanEn: string;
   color: PieceColor;
   bad: boolean;
-}
-
-interface IndexedTrapEntry {
-  trap: TrapInfo;
-  /** Whether this index entry matches BEFORE the trigger move or AFTER it was played */
-  phase: 'before_trigger' | 'after_trigger';
 }
 
 /**
@@ -46,22 +44,18 @@ export function parsePgnMovetext(pgnText: string): {
 
   let text = lines.join(' ');
 
-  // Replace `{ ... }` comments with placeholders so parentheses inside comments
-  // do not interfere with nested variation removal.
   const rawComments: string[] = [];
   text = text.replace(/\{([^}]*)\}/g, (_, comment: string) => {
     rawComments.push(comment.trim());
     return ` \u0000${rawComments.length - 1}\u0000 `;
   });
 
-  // Remove nested variations `(...)` from innermost outward
   let previous = '';
   while (previous !== text) {
     previous = text;
     text = text.replace(/\([^()]*\)/g, ' ');
   }
 
-  // Extract surviving mainline comments
   const comments: string[] = [];
   text = text.replace(/\u0000(\d+)\u0000/g, (_, idx: string) => {
     comments.push(rawComments[Number(idx)]);
@@ -82,7 +76,7 @@ export function parsePgnMovetext(pgnText: string): {
     const annotation = token.match(/[?!]+$/)?.[0] ?? '';
     const san = token.slice(0, token.length - annotation.length);
     if (!san) continue;
-    moves.push({ san, bad: annotation.startsWith('?') });
+    moves.push({ san, bad: annotation === '?' || annotation === '??' });
   }
 
   return { moves, comments };
@@ -98,38 +92,37 @@ function parseHeaders(pgnText: string): Record<string, string> {
   return headers;
 }
 
-function buildTrapTitle(headers: Record<string, string>, index: number): string {
-  const opening = headers.Opening?.trim();
-  const chapter = headers.ChapterName?.trim();
-  const white = headers.White?.trim();
-  const black = headers.Black?.trim();
-
-  if (opening && white && black && white !== '?' && black !== '?') {
-    return `${opening} (${white} – ${black})`;
-  }
-  if (opening) return opening;
-  if (chapter) return chapter;
-  if (white && black) return `${white} – ${black}`;
-  return `Eröffnungsfalle #${index + 1}`;
-}
-
 function buildDescription(
   comments: string[],
-  headers: Record<string, string>,
   sideToBenefit: PieceColor,
   triggerDe: string,
   refutationDe: string[],
+  status: 'potential' | 'triggered',
 ): string {
   const narrative = [...comments].reverse().find((c) => c && !RESULT_NOTE_RE.test(c));
   if (narrative) return narrative;
 
   const winnerLabel = sideToBenefit === 'w' ? 'Weiß' : 'Schwarz';
   const refStr = refutationDe.slice(0, 4).join(' ');
-  const ecoPart = headers.ECO ? ` [${headers.ECO}]` : '';
-  if (refStr) {
-    return `Bekannte Falle${ecoPart}: Nach ${triggerDe} gewinnt ${winnerLabel} mit ${refStr}.`;
+  if (status === 'triggered') {
+    return refStr
+      ? `Falle wurde gerade nach ${triggerDe} ausgelöst – jetzt stark für ${winnerLabel}: ${refStr}.`
+      : `Falle wurde gerade nach ${triggerDe} ausgelöst (${winnerLabel} steht auf Gewinn).`;
   }
-  return `Bekannte Falle${ecoPart} für ${winnerLabel} nach ${triggerDe}.`;
+  return refStr
+    ? `Mögliche Falle für ${winnerLabel}, falls ${triggerDe} gespielt wird – Widerlegung: ${refStr}.`
+    : `Mögliche Falle für ${winnerLabel}, falls ${triggerDe} gespielt wird.`;
+}
+
+function sortAndLimitTraps(traps: readonly TrapInfo[]): TrapInfo[] {
+  return [...traps]
+    .sort((a, b) => {
+      if (a.status !== b.status) {
+        return a.status === 'triggered' ? -1 : 1;
+      }
+      return b.matchedPly - a.matchedPly;
+    })
+    .slice(0, 5);
 }
 
 export interface TrapsIndex {
@@ -139,29 +132,81 @@ export interface TrapsIndex {
 }
 
 /**
- * Parses a PGN traps collection (such as `public/data/traps.pgn`) into an
- * O(1) FEN-indexed lookup structure matching both pre-trigger and post-trigger
- * tactical trap positions.
+ * Builds an O(1) lookup index from the Stockfish-verified `public/data/traps.json` payload.
+ */
+export function buildTrapsIndexFromJson(raw: RawTrapsMap): TrapsIndex {
+  const exactIndex = new Map<string, TrapInfo[]>();
+  const noEpIndex = new Map<string, TrapInfo[]>();
+  const gameIds = new Set<string>();
+
+  for (const [epd, entries] of Object.entries(raw)) {
+    if (!Array.isArray(entries) || entries.length === 0) continue;
+    const normalizedEntries: TrapInfo[] = entries.map((t) => {
+      const gamePrefix = t.id.split('-').slice(0, 2).join('-');
+      gameIds.add(gamePrefix);
+      const status: 'potential' | 'triggered' =
+        t.status === 'triggered' || t.status === 'potential'
+          ? t.status
+          : t.isImmediate
+            ? 'triggered'
+            : 'potential';
+      const refutationDe =
+        t.refutationDe ??
+        (t.refutationMovesDe.length > 0 ? t.refutationMovesDe.slice(0, 4).join(' ') : undefined);
+      return {
+        ...t,
+        status,
+        refutationDe,
+        isImmediate: status === 'triggered',
+      };
+    });
+
+    const exactKey = normalizeFenKey(epd);
+    exactIndex.set(exactKey, normalizedEntries);
+
+    const noEpKey = normalizeFenNoEpKey(epd);
+    if (noEpKey !== exactKey && !noEpIndex.has(noEpKey)) {
+      noEpIndex.set(noEpKey, normalizedEntries);
+    }
+  }
+
+  return {
+    gameCount: gameIds.size,
+    positionCount: exactIndex.size,
+    findTraps(fen: string): TrapInfo[] {
+      if (!fen) return [];
+      const exactKey = normalizeFenKey(fen);
+      const hits =
+        exactIndex.get(exactKey) ?? noEpIndex.get(normalizeFenNoEpKey(fen)) ?? [];
+      return sortAndLimitTraps(hits);
+    },
+  };
+}
+
+/**
+ * Parses a PGN traps collection into an O(1) FEN-indexed lookup structure.
+ * Used as fallback and for custom PGN unit tests; in production the app loads
+ * the Stockfish-verified `public/data/traps.json` via `trapsDb.load()`.
  */
 export function parseTrapsPgn(pgnContent: string): TrapsIndex {
   const normalized = pgnContent.replace(/\r\n?/g, '\n');
   const rawGames = normalized.split(/\n[ \t]*\n(?=\s*\[Event )/);
 
-  const exactIndex = new Map<string, IndexedTrapEntry[]>();
-  const noEpIndex = new Map<string, IndexedTrapEntry[]>();
+  const exactIndex = new Map<string, TrapInfo[]>();
+  const noEpIndex = new Map<string, TrapInfo[]>();
   let gameCount = 0;
 
-  const addEntry = (fen: string, entry: IndexedTrapEntry) => {
+  const addEntry = (fen: string, trap: TrapInfo) => {
     const exactKey = normalizeFenKey(fen);
     const list = exactIndex.get(exactKey) ?? [];
     const duplicate = list.some(
       (e) =>
-        e.trap.triggerMoveEn === entry.trap.triggerMoveEn &&
-        e.trap.refutationMovesEn[0] === entry.trap.refutationMovesEn[0] &&
-        e.phase === entry.phase,
+        e.triggerMoveEn === trap.triggerMoveEn &&
+        e.refutationMovesEn[0] === trap.refutationMovesEn[0] &&
+        e.status === trap.status,
     );
     if (!duplicate) {
-      list.push(entry);
+      list.push(trap);
       exactIndex.set(exactKey, list);
     }
 
@@ -171,12 +216,12 @@ export function parseTrapsPgn(pgnContent: string): TrapsIndex {
       if (
         !noEpList.some(
           (e) =>
-            e.trap.triggerMoveEn === entry.trap.triggerMoveEn &&
-            e.trap.refutationMovesEn[0] === entry.trap.refutationMovesEn[0] &&
-            e.phase === entry.phase,
+            e.triggerMoveEn === trap.triggerMoveEn &&
+            e.refutationMovesEn[0] === trap.refutationMovesEn[0] &&
+            e.status === trap.status,
         )
       ) {
-        noEpList.push(entry);
+        noEpList.push(trap);
         noEpIndex.set(noEpKey, noEpList);
       }
     }
@@ -225,58 +270,68 @@ export function parseTrapsPgn(pgnContent: string): TrapsIndex {
 
     if (loserIndices.length === 0) continue;
 
-    // Prefer explicitly annotated bad moves (?/??/?!), otherwise take the loser's
-    // last 2 moves (which typically spring the opening trap right before refutation).
+    // Only use explicitly annotated bad moves (?/??) when parsing unverified PGN directly;
+    // unannotated games fall back to the loser's final move before refutation.
     const annotated = loserIndices.filter(({ pos }) => pos.bad);
-    const critical = annotated.length > 0 ? annotated : loserIndices.slice(-2);
+    const critical = annotated.length > 0 ? annotated : loserIndices.slice(-1);
 
-    const baseTitle = buildTrapTitle(headers, gIdx);
+    const baseTitle = headers.Opening?.trim() || `Eröffnungsfalle #${gIdx + 1}`;
 
     for (const { pos, idx } of critical) {
       const refutationSlice = positions.slice(idx + 1, idx + 7);
       if (refutationSlice.length === 0) continue;
 
       const refutationEn = refutationSlice.map((p) => p.sanEn);
-      const refutationDe = convertLineToGermanSan(refutationEn);
+      const refutationDeList = convertLineToGermanSan(refutationEn);
+      const refutationDe = refutationDeList.slice(0, 4).join(' ');
       const triggerEn = pos.sanEn;
       const triggerDe = toGermanSan(triggerEn);
-      const description = buildDescription(
-        comments,
-        headers,
-        sideToBenefit,
-        triggerDe,
-        refutationDe,
-      );
 
-      // 1. Position BEFORE the loser's blunder/trigger move (warning about tempting trap)
-      const beforeTrap: TrapInfo = {
-        id: `trap-${gIdx}-${pos.ply}-pre`,
-        name: baseTitle,
-        description,
-        sideToBenefit,
-        matchedPly: pos.ply - 1,
-        triggerMoveEn: triggerEn,
-        triggerMoveDe: triggerDe,
-        refutationMovesEn: refutationEn,
-        refutationMovesDe: refutationDe,
-        isImmediate: true,
-      };
-      addEntry(pos.fenBefore, { trap: beforeTrap, phase: 'before_trigger' });
+      if (pos.ply - 1 >= MIN_POTENTIAL_PLY) {
+        addEntry(pos.fenBefore, {
+          id: `trap-${gIdx}-${pos.ply}-potential`,
+          name: baseTitle,
+          description: buildDescription(
+            comments,
+            sideToBenefit,
+            triggerDe,
+            refutationDeList,
+            'potential',
+          ),
+          sideToBenefit,
+          matchedPly: pos.ply - 1,
+          status: 'potential',
+          triggerMoveEn: triggerEn,
+          triggerMoveDe: triggerDe,
+          refutationMovesEn: refutationEn,
+          refutationMovesDe: refutationDeList,
+          refutationDe,
+          isImmediate: false,
+        });
+      }
 
-      // 2. Position AFTER the loser played the blunder move (immediate refutation available!)
-      const afterTrap: TrapInfo = {
-        id: `trap-${gIdx}-${pos.ply}-post`,
-        name: baseTitle,
-        description,
-        sideToBenefit,
-        matchedPly: pos.ply,
-        triggerMoveEn: triggerEn,
-        triggerMoveDe: triggerDe,
-        refutationMovesEn: refutationEn,
-        refutationMovesDe: refutationDe,
-        isImmediate: true,
-      };
-      addEntry(pos.fenAfter, { trap: afterTrap, phase: 'after_trigger' });
+      if (pos.ply >= 3) {
+        addEntry(pos.fenAfter, {
+          id: `trap-${gIdx}-${pos.ply}-triggered`,
+          name: baseTitle,
+          description: buildDescription(
+            comments,
+            sideToBenefit,
+            triggerDe,
+            refutationDeList,
+            'triggered',
+          ),
+          sideToBenefit,
+          matchedPly: pos.ply,
+          status: 'triggered',
+          triggerMoveEn: triggerEn,
+          triggerMoveDe: triggerDe,
+          refutationMovesEn: refutationEn,
+          refutationMovesDe: refutationDeList,
+          refutationDe,
+          isImmediate: true,
+        });
+      }
     }
   }
 
@@ -288,16 +343,7 @@ export function parseTrapsPgn(pgnContent: string): TrapsIndex {
       const exactKey = normalizeFenKey(fen);
       const hits =
         exactIndex.get(exactKey) ?? noEpIndex.get(normalizeFenNoEpKey(fen)) ?? [];
-
-      // Prioritize already-sprung traps ('after_trigger') so immediate refutations appear first
-      const sorted = [...hits].sort((a, b) => {
-        if (a.phase !== b.phase) {
-          return a.phase === 'after_trigger' ? -1 : 1;
-        }
-        return b.trap.matchedPly - a.trap.matchedPly;
-      });
-
-      return sorted.slice(0, 5).map((e) => e.trap);
+      return sortAndLimitTraps(hits);
     },
   };
 }
@@ -317,12 +363,20 @@ class LocalTrapsDb {
     };
   }
 
-  /** Parses and indexes PGN text directly (for tests or pre-fetched content). */
+  /** Loads a Stockfish-verified traps JSON map directly (preferred for production & tests). */
+  loadFromJson(raw: RawTrapsMap): void {
+    this.index = buildTrapsIndexFromJson(raw);
+  }
+
+  /** Parses and indexes raw PGN text directly (fallback & custom PGN tests). */
   loadFromPgn(pgnText: string): void {
     this.index = parseTrapsPgn(pgnText);
   }
 
-  /** Fetches and parses `public/data/traps.pgn` once in the browser. */
+  /**
+   * Fetches and caches the Stockfish-verified `public/data/traps.json` once in the browser
+   * (with automatic fallback to `public/data/traps.pgn` if a custom `.pgn` URL is supplied).
+   */
   async load(url?: string): Promise<void> {
     if (this.index) return;
     if (this.loadPromise) return this.loadPromise;
@@ -331,16 +385,21 @@ class LocalTrapsDb {
       typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
         ? import.meta.env.BASE_URL
         : '/';
-    const targetUrl = url ?? `${base.replace(/\/$/, '')}/data/traps.pgn`;
+    const targetUrl = url ?? `${base.replace(/\/$/, '')}/data/traps.json`;
 
     this.loadPromise = (async () => {
       try {
         const res = await fetch(targetUrl);
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status} loading traps.pgn from ${targetUrl}`);
+          throw new Error(`HTTP ${res.status} loading traps database from ${targetUrl}`);
         }
-        const text = await res.text();
-        this.index = parseTrapsPgn(text);
+        if (targetUrl.endsWith('.pgn')) {
+          const text = await res.text();
+          this.index = parseTrapsPgn(text);
+        } else {
+          const data = (await res.json()) as RawTrapsMap;
+          this.index = buildTrapsIndexFromJson(data);
+        }
       } catch (err) {
         this.loadPromise = null;
         throw err;
@@ -350,7 +409,7 @@ class LocalTrapsDb {
     return this.loadPromise;
   }
 
-  /** Finds active opening traps matching the given FEN. */
+  /** Finds Stockfish-verified opening traps matching the given FEN. */
   findTraps(fen: string): TrapInfo[] {
     if (!this.index) return [];
     return this.index.findTraps(fen);
@@ -367,5 +426,11 @@ export const trapsDb = new LocalTrapsDb();
 export function createTrapsDb(pgnText?: string): LocalTrapsDb {
   const db = new LocalTrapsDb();
   if (pgnText) db.loadFromPgn(pgnText);
+  return db;
+}
+
+export function createTrapsDbFromJson(raw: RawTrapsMap): LocalTrapsDb {
+  const db = new LocalTrapsDb();
+  db.loadFromJson(raw);
   return db;
 }
