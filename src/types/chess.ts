@@ -230,6 +230,8 @@ export interface PositionBriefing {
   stockfish: StockfishEval | null;
   /** Most common practical replies from Lichess Opening Explorer */
   explorerMoves: ExplorerMove[];
+  /** Human-readable label of the Explorer rating/database pool (e.g. "Meisterpartien") */
+  explorerPoolLabel?: string;
   /** Known tactical traps relevant to the current position */
   traps: TrapInfo[];
   /** Active didactic skill level */
@@ -246,6 +248,8 @@ export interface PositionBriefing {
   isExploringSideLine?: boolean;
   /** 0-based ply where the side-line branched off from the loaded Lichess game */
   sideLineBranchPly?: number;
+  /** Best move/PV from the position BEFORE the last move (used for R4 blunder demonstration hints) */
+  previousBestLine?: BestMoveLine;
   /** Game status flags */
   isCheck: boolean;
   isCheckmate: boolean;

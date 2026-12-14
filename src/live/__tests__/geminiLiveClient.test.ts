@@ -1072,6 +1072,65 @@ describe('GeminiLiveClient', () => {
     expect(h.onInactivityDisconnect).not.toHaveBeenCalled();
   });
 
+  it('S2: reconnects via Session Resumption if server closes with 1000 or 1001 during GoAway grace window', async () => {
+    for (const closeCode of [1000, 1001]) {
+      const h = createHarness();
+      await h.client.connect(VALID_SETTINGS);
+      h.emitServer({
+        sessionResumptionUpdate: { resumable: true, newHandle: `resume-s2-${closeCode}` },
+      });
+
+      // Tutor is mid-sentence and user plays a move
+      h.emitServer({
+        serverContent: {
+          modelTurn: {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: 'audio/pcm;rate=24000',
+                  data: int16ToBase64(new Int16Array([100, 200])),
+                },
+              },
+            ],
+          },
+        },
+      });
+      h.client.sendBoardUpdate(makeBriefing('Nutzerzug: 2. Sf3'), { promptTutor: true });
+
+      // GoAway arrives while tutor is speaking -> client enters grace wait (pendingGoAwayReconnect = true)
+      h.emitServer({ goAway: { timeLeft: '30s' } });
+      await Promise.resolve();
+      expect(h.connectSession).toHaveBeenCalledTimes(1);
+      expect(h.client.getStatus()).toBe('connected');
+
+      // Server closes early with normal/going-away code (1000 / 1001) during the wait
+      h.getServerCallbacks()?.onclose?.({
+        code: closeCode,
+        reason: closeCode === 1000 ? 'Normal closure' : 'Going away',
+      } as CloseEvent);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      // Must seamlessly reconnect with Session Resumption instead of dropping silently!
+      expect(h.capture.stop).not.toHaveBeenCalled();
+      expect(h.playback.close).not.toHaveBeenCalled();
+      expect(h.connectSession).toHaveBeenCalledTimes(2);
+      expect(h.getLastConnectRequest()?.config.sessionResumption).toEqual({
+        handle: `resume-s2-${closeCode}`,
+      });
+      expect(h.client.getStatus()).toBe('connected');
+      // Board briefing is re-synced immediately; once remaining buffered audio drains, deferred prompt fires!
+      expect(h.session.sendClientContent).toHaveBeenCalledWith({
+        turns: [{ role: 'user', parts: [{ text: '[BRETT-UPDATE]\nNutzerzug: 2. Sf3' }] }],
+        turnComplete: false,
+      });
+      h.playback.finishPlayback();
+      expect(h.session.sendClientContent).toHaveBeenCalledWith({
+        turnComplete: true,
+      });
+    }
+  });
+
   it('does not retry on fatal API key error (1008) after setup and surfaces accurate German message', async () => {
     const h = createHarness();
     await h.client.connect(VALID_SETTINGS);

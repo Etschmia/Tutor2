@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChessService } from '../chessService';
-import { buildPositionBriefing, formatEvalScore } from '../positionBriefing';
+import { buildPositionBriefing, createPositionBriefing, formatEvalScore } from '../positionBriefing';
 import type { OpeningInfo, StockfishEval, TrapInfo } from '../../types/chess';
 
 describe('positionBriefing', () => {
@@ -432,5 +432,80 @@ describe('positionBriefing', () => {
     expect(navBriefing.stockfish?.isBlunder).toBe(true);
     expect(navBriefing.summaryText).toContain('PATZER-HINWEIS');
     expect(navBriefing.summaryText).toContain('startBeforeLastMove: true');
+  });
+
+  it('S4: preserves explorerPoolLabel and previousBestLine when rebuilding a PositionBriefing', async () => {
+    const chess = new ChessService();
+    chess.loadMoves(['f3', 'e5', 'g4'], 3);
+    const fenAfter = chess.getFen();
+
+    const prevEval: StockfishEval = {
+      fen: chess.getActiveFens()[2],
+      depth: 10,
+      scoreCp: -50,
+      mate: null,
+      bestMoves: [{ uci: 'e2e4', sanEn: 'e4', sanDe: 'e4', scoreCp: -50, mate: null }],
+      isBlunder: false,
+    };
+
+    const mockStockfish = {
+      evaluateSafe: vi.fn(async () => ({
+        fen: fenAfter,
+        depth: 10,
+        scoreCp: null,
+        mate: -1,
+        bestMoves: [{ uci: 'd8h4', sanEn: 'Qh4#', sanDe: 'Dh4#', scoreCp: null, mate: -1 }],
+        isBlunder: true,
+        evalDropCp: 900,
+        blunderHint: 'Vermeide g4 – erlaubt Dh4#.',
+      })),
+    };
+
+    const mockExplorer = {
+      getMoves: vi.fn(async () => ({
+        moves: [
+          {
+            uci: 'd8h4',
+            sanEn: 'Qh4#',
+            sanDe: 'Dh4#',
+            white: 0,
+            draws: 0,
+            black: 10,
+            totalGames: 10,
+            playRate: 1,
+          },
+        ],
+        source: 'masters' as const,
+        poolLabel: 'Meisterpartien',
+      })),
+    };
+
+    const original = await buildPositionBriefing(
+      { chess, stockfish: mockStockfish, explorer: mockExplorer },
+      {
+        skillLevel: 'beginner',
+        reason: 'user_move',
+        boardOrientation: 'white',
+        previousEval: prevEval,
+      },
+    );
+
+    expect(original.explorerPoolLabel).toBe('Meisterpartien');
+    expect(original.previousBestLine?.sanEn).toBe('e4');
+
+    // Rebuild briefing (just like App.tsx does on board flip during eval or initialBriefingForLive)
+    const rebuilt = createPositionBriefing({
+      ...original,
+      boardOrientation: 'black',
+      reason: 'session_start',
+    });
+
+    expect(rebuilt.explorerPoolLabel).toBe('Meisterpartien');
+    expect(rebuilt.previousBestLine?.sanEn).toBe('e4');
+    expect(rebuilt.summaryText).toContain('Praxis-Züge (Meisterpartien): Dh4# 100%');
+    expect(rebuilt.summaryText).toContain(
+      'Alternative vor dem letzten Zug (für demonstrate_line mit startBeforeLastMove: true / fromPly: 2): e4 (EN: e4).',
+    );
+    expect(rebuilt.summaryText).toContain('Spieler-Perspektive: Schwarz (unten)');
   });
 });

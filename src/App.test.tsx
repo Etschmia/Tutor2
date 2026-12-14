@@ -83,7 +83,7 @@ vi.mock('./live', async (importOriginal) => {
   };
 });
 
-import { fetchLichessGame, lichessExplorer } from './chess';
+import { fetchLichessGame, lichessExplorer, stockfishClient } from './chess';
 import App from './App';
 
 describe('App integration', () => {
@@ -597,5 +597,105 @@ describe('App integration', () => {
       }),
       { promptTutor: false },
     );
+  });
+
+  it('S1: preserves a silent board update (navigate back) when skill level changes before Stockfish finishes', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    // Play 1. e4 first so we can navigate back
+    await user.click(container.querySelector('[data-square="e2"]') as HTMLElement);
+    await user.click(container.querySelector('[data-square="e4"]') as HTMLElement);
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ reason: 'user_move', ply: 1 }),
+        { promptTutor: true },
+      );
+    });
+
+    liveMock.sendBoardUpdate.mockClear();
+
+    // Delay the navigate briefing's Stockfish call so the skill change aborts it mid-flight
+    let resolveDelayedSf: ((value: null) => void) | undefined;
+    vi.mocked(stockfishClient.evaluateSafe).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDelayedSf = resolve;
+        }),
+    );
+
+    // Step back to start position (notifyLive: true, promptTutor: false)
+    await user.click(screen.getByRole('button', { name: /Zurück/i }));
+    // Immediately switch skill level while navigate briefing is still in flight
+    await user.click(screen.getByRole('radio', { name: /Fortgeschritten/i }));
+
+    await waitFor(() => {
+      expect(liveMock.sendBoardUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'navigate',
+          ply: 0,
+          skillLevel: 'advanced',
+        }),
+        { promptTutor: false },
+      );
+    });
+    resolveDelayedSf?.(null);
+  });
+
+  it('S3: clears stale annotations on demonstrate_line start and clears preview annotations in ChessService on end', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    const getSquareInnerStyle = (square: string) =>
+      (container.querySelector(`[data-square="${square}"] > div`) as HTMLElement).style;
+
+    // Direction 1: highlight a3 on the real board, then start & finish a demonstration
+    act(() => {
+      liveMock.lastToolExecutor?.('highlight_squares', {
+        squares: ['a3'],
+        color: 'red',
+      });
+    });
+    expect(getSquareInnerStyle('a3').backgroundColor).not.toBe('');
+
+    act(() => {
+      liveMock.lastToolExecutor?.('demonstrate_line', {
+        moves: ['e4', 'e5'],
+      });
+    });
+    expect(screen.getByTestId('preview-status-strip')).toHaveTextContent(/Vorschau/i);
+
+    // Exit preview by clicking the board -> stale a3 highlight must NOT reappear
+    await user.click(container.querySelector('[data-square="e4"]') as HTMLElement);
+    expect(screen.getByTestId('preview-status-strip')).not.toHaveTextContent(/Vorschau/i);
+    expect(getSquareInnerStyle('a3').backgroundColor).toBe('');
+
+    // Direction 2: highlight h6 DURING a demonstration, exit preview, then draw an arrow on the real board
+    act(() => {
+      liveMock.lastToolExecutor?.('demonstrate_line', {
+        moves: ['d4', 'd5'],
+      });
+      liveMock.lastToolExecutor?.('highlight_squares', {
+        squares: ['h6'],
+        color: 'yellow',
+      });
+    });
+    expect(getSquareInnerStyle('h6').backgroundColor).not.toBe('');
+
+    // Exit preview
+    await user.click(container.querySelector('[data-square="d4"]') as HTMLElement);
+    expect(getSquareInnerStyle('h6').backgroundColor).toBe('');
+
+    // Draw an arrow on the real board -> stale preview highlight h6 MUST NOT resurface
+    let arrowResult: ReturnType<ToolExecutor> | undefined;
+    act(() => {
+      arrowResult = liveMock.lastToolExecutor?.('draw_arrows', {
+        arrows: [{ from: 'e2', to: 'e4', color: 'green' }],
+      });
+    });
+    const resolvedArrow = await arrowResult;
+    expect(resolvedArrow?.ok).toBe(true);
+    expect(resolvedArrow?.appliedAnnotations?.highlights).toEqual([]);
+    expect(getSquareInnerStyle('h6').backgroundColor).toBe('');
   });
 });

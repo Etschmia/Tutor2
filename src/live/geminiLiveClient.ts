@@ -827,7 +827,9 @@ export class GeminiLiveClient {
       this.pendingSkillLevelUpdate = null;
     }
 
-    // M1, R1, R5 & H4: flush queued board update or re-sync latest briefing after reconnect
+    // M1, R1, R5 & H4: flush queued board update or re-sync latest briefing after reconnect.
+    // Note: transmitBoardUpdate manages deferredPromptAfterTurn itself (clearing it only when
+    // turnComplete: true is actually sent, and keeping it deferred if audioPlayback is still draining).
     if (this.pendingBoardUpdate) {
       const queued = this.pendingBoardUpdate;
       const shouldPrompt = queued.promptTutor || this.deferredPromptAfterTurn;
@@ -837,21 +839,12 @@ export class GeminiLiveClient {
         })
       ) {
         this.pendingBoardUpdate = null;
-        if (shouldPrompt) {
-          this.deferredPromptAfterTurn = false;
-        }
       }
     } else if (wasReconnect && this.latestBriefing) {
       const shouldPrompt = this.deferredPromptAfterTurn;
-      if (
-        this.transmitBoardUpdate(this.latestBriefing, shouldPrompt, {
-          resetMicPauseTimer: false,
-        })
-      ) {
-        if (shouldPrompt) {
-          this.deferredPromptAfterTurn = false;
-        }
-      }
+      this.transmitBoardUpdate(this.latestBriefing, shouldPrompt, {
+        resetMicPauseTimer: false,
+      });
     }
 
     if (this.micMuted) {
@@ -865,6 +858,9 @@ export class GeminiLiveClient {
       this.status === 'connecting' ||
       this.status === 'reconnecting';
     const isNormalClose = event.code === 1000 || event.code === 1001;
+    // S2: capture pendingGoAwayReconnect before clearing so a 1000/1001 close
+    // during the GoAway speech grace window still triggers Session Resumption.
+    const wasPendingGoAway = this.pendingGoAwayReconnect;
 
     this.session = null;
     this.setupReady = false;
@@ -880,17 +876,19 @@ export class GeminiLiveClient {
       return;
     }
 
-    if (isNormalClose && !this.isReconnecting) {
+    if (isNormalClose && !this.isReconnecting && !wasPendingGoAway) {
       void this.cleanupResources();
       this.setStatus('disconnected');
       return;
     }
 
     if (!isFatalCloseEvent(event) && this.reconnectAttempts < this.maxReconnectAttempts) {
-      // H4: attempt transparent reconnect with Session Resumption while keeping mic/playback alive
+      // H4 & S2: attempt transparent reconnect with Session Resumption while keeping mic/playback alive
       void this.reconnectSession(myConnectionId, {
-        immediate: false,
-        fallbackError: formatCloseReason(event),
+        immediate: wasPendingGoAway,
+        fallbackError: wasPendingGoAway
+          ? 'Die Gemini-Sitzung wurde serverseitig beendet und konnte nicht automatisch fortgesetzt werden.'
+          : formatCloseReason(event),
       });
       return;
     }
@@ -1109,6 +1107,8 @@ export class GeminiLiveClient {
       });
       if (shouldDeferPrompt) {
         this.deferredPromptAfterTurn = true;
+      } else if (promptTutor) {
+        this.deferredPromptAfterTurn = false;
       }
       if (opts.resetMicPauseTimer && this.micMuted) {
         // R5: any client message resets the 90s mic-pause suspend countdown

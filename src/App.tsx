@@ -486,15 +486,16 @@ export function App() {
         effectivePromptTutor = pending.promptTutor;
       }
 
-      if (effectiveNotifyLive && effectivePromptTutor) {
+      // S1 & R8: track every unsent live briefing (including silent ones like navigate,
+      // reset, load_session, restore_game, tutor_move) so a quick skill/settings change
+      // never swallows it, while preserving its exact promptTutor flag.
+      if (effectiveNotifyLive) {
         pendingUnsentBriefingRef.current = {
           fen: targetFen,
           reason: effectiveReason,
           previousFen: effectivePreviousFen,
           promptTutor: effectivePromptTutor,
         };
-      } else if (effectiveNotifyLive) {
-        pendingUnsentBriefingRef.current = null;
       }
 
       briefingAbortRef.current?.abort();
@@ -639,6 +640,9 @@ export function App() {
       if (result.ok) {
         if (result.demonstration) {
           isPreviewActiveRef.current = true;
+          // S3: ChessService already cleared stale real-board annotations on demonstrate_line;
+          // mirror that in React state so they do not reappear when the preview ends.
+          setAnnotations({ highlights: [], arrows: [] });
           setPreviewAnnotations({ highlights: [], arrows: [] });
           setDemonstration(result.demonstration);
         }
@@ -1019,6 +1023,9 @@ export function App() {
   }, []);
 
   const handleDemonstrationEnd = useCallback(() => {
+    // S3: Clear preview annotations in ChessService too so highlights/arrows drawn during
+    // the preview never resurface on the next real-board draw_arrows/highlight_squares call.
+    chessRef.current.clearAnnotations();
     isPreviewActiveRef.current = false;
     setDemonstration(null);
     setPreviewAnnotations({ highlights: [], arrows: [] });

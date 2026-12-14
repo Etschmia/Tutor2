@@ -1,18 +1,11 @@
 import type {
-  BestMoveLine,
   BoardOrientation,
   BriefingReason,
-  ExplorerMove,
   LichessJudgmentName,
-  LichessPlyAnalysis,
   LoadedLichessGame,
-  MoveRecord,
-  OpeningInfo,
-  PieceColor,
   PositionBriefing,
   SkillLevel,
   StockfishEval,
-  TrapInfo,
 } from '../types/chess';
 import type { ExplorerRatingPreset } from '../types/live';
 import type { ChessService } from './chessService';
@@ -30,32 +23,7 @@ const JUDGMENT_DE: Record<LichessJudgmentName, string> = {
   Blunder: 'Patzer',
 };
 
-export interface PositionBriefingInput {
-  fen: string;
-  turn: PieceColor;
-  ply: number;
-  lastMove: MoveRecord | null;
-  historySanDe: string[];
-  historySanEn: string[];
-  opening: OpeningInfo | null;
-  stockfish: StockfishEval | null;
-  explorerMoves: ExplorerMove[];
-  explorerPoolLabel?: string;
-  traps: TrapInfo[];
-  skillLevel: SkillLevel;
-  reason?: BriefingReason;
-  boardOrientation?: BoardOrientation;
-  lichessGame?: LoadedLichessGame;
-  currentLichessAnalysis?: LichessPlyAnalysis;
-  isExploringSideLine?: boolean;
-  sideLineBranchPly?: number;
-  /** Best move/PV from the position BEFORE the last move (used for R4 blunder demonstration hints). */
-  previousBestLine?: BestMoveLine;
-  isCheck: boolean;
-  isCheckmate: boolean;
-  isStalemate: boolean;
-  isDraw: boolean;
-}
+export type PositionBriefingInput = Omit<PositionBriefing, 'summaryText'>;
 
 export interface BuildBriefingDeps {
   chess: ChessService;
@@ -381,6 +349,9 @@ export function createPositionBriefing(input: PositionBriefingInput): PositionBr
     opening: input.opening,
     stockfish: input.stockfish,
     explorerMoves: input.explorerMoves,
+    ...(input.explorerPoolLabel !== undefined
+      ? { explorerPoolLabel: input.explorerPoolLabel }
+      : {}),
     traps: input.traps,
     skillLevel: input.skillLevel,
     ...(input.reason !== undefined ? { reason: input.reason } : {}),
@@ -394,6 +365,9 @@ export function createPositionBriefing(input: PositionBriefingInput): PositionBr
       : {}),
     ...(input.sideLineBranchPly !== undefined
       ? { sideLineBranchPly: input.sideLineBranchPly }
+      : {}),
+    ...(input.previousBestLine !== undefined
+      ? { previousBestLine: input.previousBestLine }
       : {}),
     isCheck: input.isCheck,
     isCheckmate: input.isCheckmate,
